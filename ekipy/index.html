@@ -108,7 +108,7 @@ dialog{border:1px solid var(--line);border-radius:10px;padding:18px;background:v
   <div class="sum">
    <div><div class="lbl" id="sumlbl">Suma wpisanych pozycji, 64 dni zdjęciowych</div><div class="big" id="sum">0 zł</div></div>
    <div><div class="lbl">Liczba dni zdjęciowych</div><div class="seg" role="group" aria-label="Wariant" id="seg"></div></div>
-   <div><div class="lbl">Eksport</div><div style="display:flex;gap:8px"><button class="btn" id="csv">Pobierz CSV (Excel)</button><button class="btn" id="copy">Kopiuj</button><button class="btn" id="sv">Zapisz zmiany (plik)</button><button class="btn" id="ld">Wczytaj plik</button><button class="btn" id="clr">Wyczyść dane z przeglądarki</button><input type="file" id="lf" accept=".json,application/json" hidden></div></div>
+   <div><div class="lbl">Eksport</div><div style="display:flex;gap:8px"><button class="btn" id="csv">Pobierz CSV (Excel)</button><button class="btn" id="copy">Kopiuj</button><button class="btn" id="sv">Zapisz zmiany (plik)</button><button class="btn" id="ld">Wczytaj plik</button><button class="btn" id="mg">Scal z plikiem</button><input type="file" id="mf" accept=".json,application/json" hidden><button class="btn" id="clr">Wyczyść dane z przeglądarki</button><input type="file" id="lf" accept=".json,application/json" hidden></div></div>
   </div>
  </div>
  <div class="meta" id="meta"></div>
@@ -260,6 +260,26 @@ pn.addEventListener("click",e=>{const a=e.target.closest("[data-addp]");if(a){co
  const d=e.target.closest("[data-del]");if(d){const[id,i]=d.dataset.del.split("|");S.add[id].splice(+i,1);save();all()}});
 
 const dlg=document.getElementById("dlg"),$=id=>document.getElementById(id);
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function flat(l){l=nl(l);const add=l.add.map((f,i)=>l.edit["a|"+i]||f);const edit={};Object.keys(l.edit).forEach(k=>{if(k[0]==="b")edit[k]=l.edit[k]});return{add,edit,del:Object.assign({},l.del)}}
+function mergeState(o){const st={n:0,j:0,c:0};const mp={};
+ const ul=(ml,ol,op,np)=>{ml=ml||[];(ol||[]).forEach((it,i)=>{let j=ml.findIndex(x=>same(x,it));if(j<0){ml.push(it);j=ml.length-1;st.n++}mp[op+"|"+i]=np+"|"+j});return ml};
+ const oxs=o.xs||{},oxc=o.xc||{},oad=o.add||{};
+ Object.keys(oxs).forEach(pid=>{S.xs[pid]=ul(S.xs[pid],oxs[pid],"xs|"+pid,"xs|"+pid)});
+ Object.keys(oxc).forEach(pid=>{S.xc[pid]=ul(S.xc[pid],oxc[pid],"xc|"+pid,"xc|"+pid)});
+ // klucze xs/xc mapowane po zawartości; mp ma "xs|pid|i"->"xs|pid|j"
+ const rk=k=>mp[k]||k;
+ Object.keys(oad).forEach(pos=>{const np=rk(pos);S.add[np]=ul(S.add[np],oad[pos],"add|"+pos,"add|"+np)});
+ const sc=(mine,theirs,joinTxt)=>{Object.keys(theirs||{}).forEach(k=>{const nk=rk(k),v=theirs[k];if(v===""||v==null||v==="pusty")return;const cur=mine[nk];if(cur===undefined||cur===""||cur==="pusty"){mine[nk]=v;st.n++}else if(!same(cur,v)){if(joinTxt){if(!String(cur).includes(String(v))){mine[nk]=cur+" | "+v;st.j++}}else st.c++}})};
+ sc(S.com,o.com,true);sc(S.rates,o.rates,false);sc(S.stat,o.stat,false);
+ Object.keys(o.del||{}).forEach(k=>{if(!S.del[k]){S.del[k]=1;st.n++}});
+ [["lt"],["lz"]].forEach(([k])=>{const m=flat(S[k]),th=flat(o[k]);th.add.forEach(f=>{if(!m.add.some(x=>same(x,f))){m.add.push(f);st.n++}});Object.keys(th.edit).forEach(e=>{if(m.edit[e]===undefined){m.edit[e]=th.edit[e];st.n++}else if(!same(m.edit[e],th.edit[e]))st.c++});Object.keys(th.del).forEach(d=>{if(!m.del[d]){m.del[d]=1;st.n++}});S[k]=m});
+ return st}
+$("mg").addEventListener("click",()=>$("mf").click());
+$("mf").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const o=JSON.parse(await f.text());if(o.format!=="drzewo-ekip")throw 0;
+ try{localStorage.setItem(SK+"-kopia",JSON.stringify(S))}catch(x){}
+ const st=mergeState(o);save();all();msg("Scalono z plikiem "+f.name+": nowych lub przejętych pozycji "+st.n+", połączonych komentarzy "+st.j+", konfliktów "+st.c+(st.c?" (w konflikcie zostawiono Twoją wersję).":"."))}catch(x){msg("Nie udało się scalić: to nie jest plik projektu z tej strony.")}});
+
 const LD={t:{b:r=>[r[0],r[1]+(r[2]&&r[2]!=="—"?"; "+r[2]:""),r[3],r[4],r[7]||r[6]||""],l:["Typ","Osoby","Tytuły","Pakiet czy osobno","Uwagi"],src:()=>X.t,st:()=>S.lt,tb:"tand",rs:"rt",ttl:"Tandem lub zespół"},z:{b:r=>[r[0],r[3],r[2],r[6]||""],l:["Kategoria","Przykłady","Kierunek poszukiwań","Uwagi"],src:()=>X.z,st:()=>S.lz,tb:"zapl",rs:"rz",ttl:"Zaplecze lub partner"}};
 function lrows(k){const d=LD[k],st=d.st();const base=d.src().map((r,i)=>({id:"b|"+i,f:st.edit["b|"+i]||d.b(r),del:!!st.del["b|"+i]}));const add=st.add.map((f,i)=>({id:"a|"+i,f:st.edit["a|"+i]||f,del:false}));return base.concat(add)}
 function renderLists(){["t","z"].forEach(k=>{const d=LD[k],st=d.st();const rows=lrows(k);const vis=rows.filter(r=>!r.del);
