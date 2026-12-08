@@ -116,10 +116,10 @@ dialog{border:1px solid var(--line);border-radius:10px;padding:18px;background:v
 </header>
 <div class="tabs" role="group" aria-label="Widok"><button id="tl" aria-pressed="true">Lista</button><button id="ts" aria-pressed="false">Schemat</button><button id="bt" class="xb" aria-pressed="false" aria-controls="xt" style="margin-left:auto">Tandemy i zespoły</button><button id="bz" class="xb" aria-pressed="false" aria-controls="xz">Zaplecze i partnerzy</button></div>
 <section class="foot ext" id="xt" hidden style="background:var(--bg);padding-top:16px;padding-bottom:16px"><div class="in" style="grid-template-columns:minmax(0,1fr)">
- <div><h3>Tandemy i zespoły <small>z czterech porównywalnych seriali, tylko role bez reżysera, operatora i head writera</small></h3><div class="scroll"><table class="stack"><thead><tr><th>Typ</th><th>Osoby</th><th>Tytuły</th><th>Pakiet czy osobno</th><th>Uwagi</th></tr></thead><tbody id="tand"></tbody></table></div></div>
+ <div><h3>Tandemy i zespoły <small>z czterech porównywalnych seriali, tylko role bez reżysera, operatora i head writera</small></h3><div class="scroll"><table class="stack"><thead><tr><th>Typ</th><th>Osoby</th><th>Tytuły</th><th>Pakiet czy osobno</th><th>Uwagi</th><th></th></tr></thead><tbody id="tand"></tbody></table></div><p><button class="btn sm" data-ladd="t">+ Dodaj</button> <span id="rt"></span></p></div>
 </div></section>
 <section class="foot ext" id="xz" hidden style="background:var(--bg);padding-top:16px;padding-bottom:16px"><div class="in" style="grid-template-columns:minmax(0,1fr)">
- <div><h3>Zaplecze i partnerzy <small>wszystko niepotwierdzone</small></h3><div class="scroll"><table class="stack"><thead><tr><th>Kategoria</th><th>Przykłady</th><th>Kierunek poszukiwań</th><th>Uwagi</th></tr></thead><tbody id="zapl"></tbody></table></div></div>
+ <div><h3>Zaplecze i partnerzy <small>wszystko niepotwierdzone</small></h3><div class="scroll"><table class="stack"><thead><tr><th>Kategoria</th><th>Przykłady</th><th>Kierunek poszukiwań</th><th>Uwagi</th><th></th></tr></thead><tbody id="zapl"></tbody></table></div><p><button class="btn sm" data-ladd="z">+ Dodaj</button> <span id="rz"></span></p></div>
 </div></section>
 <section class="org" id="org" hidden></section>
 <dialog id="dlg" aria-labelledby="dt"><form method="dialog" id="df" style="display:grid;gap:10px;min-width:min(30em,86vw)">
@@ -149,7 +149,7 @@ const EMB={meta:{},P:[],X:{}};
 const DK="drzewo-ekip-dane-v1",SK="drzewo-ekip-stan-v1";
 let DATA=null;try{DATA=JSON.parse(localStorage.getItem(DK)||"null")}catch(e){}
 if(!DATA||!Array.isArray(DATA.P)||!DATA.P.length)DATA=EMB.P.length?EMB:null;
-const importFile=async(f,onerr)=>{try{const o=JSON.parse(await f.text());if(o.format!=="drzewo-ekip")throw 0;if(Array.isArray(o.P)&&o.P.length){const st={};["v","rates","stat","com","add","xs","xc","del"].forEach(k=>{if(o[k]!==undefined)st[k]=o[k]});try{localStorage.setItem(DK,JSON.stringify({meta:o.meta||{},P:o.P,X:o.X||{t:[],z:[]}}));localStorage.setItem(SK,JSON.stringify(st))}catch(e){onerr("Plik jest za duży dla pamięci przeglądarki.");return}location.reload();return true}return o}catch(e){onerr("To nie jest plik projektu zapisany z tej strony.")}};
+const importFile=async(f,onerr)=>{try{const o=JSON.parse(await f.text());if(o.format!=="drzewo-ekip")throw 0;if(Array.isArray(o.P)&&o.P.length){const st={};["v","rates","stat","com","add","xs","xc","del","lt","lz"].forEach(k=>{if(o[k]!==undefined)st[k]=o[k]});try{localStorage.setItem(DK,JSON.stringify({meta:o.meta||{},P:o.P,X:o.X||{t:[],z:[]}}));localStorage.setItem(SK,JSON.stringify(st))}catch(e){onerr("Plik jest za duży dla pamięci przeglądarki.");return}location.reload();return true}return o}catch(e){onerr("To nie jest plik projektu zapisany z tej strony.")}};
 if(!DATA){["hdr","wrap","ftr","org"].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=true});document.querySelector(".tabs").hidden=true;document.getElementById("start").hidden=false;
  document.getElementById("stl").addEventListener("click",()=>document.getElementById("stf").click());
  document.getElementById("stf").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)importFile(f,m=>{document.getElementById("stm").textContent=m})});
@@ -162,8 +162,8 @@ document.getElementById("zr").innerHTML=(META.zr||[]).map(x=>`<li><a href="${x.u
 if(!(META.zal||[]).length&&!(META.zr||[]).length)document.getElementById("ftr").hidden=true;
 const V=[{k:"o",n:"52 dni",days:52,m:1},{k:"d",n:"64 dni",days:64,m:1},{k:"p",n:"80 dni",days:80,m:1}];
 const ST=["pusty","propozycje","w rozmowach","potwierdzone"];
-let S={del:{},v:"d",rates:{},stat:{},com:{},add:{},xs:{},xc:{},sel:"2.2"};
-try{const s=JSON.parse(localStorage.getItem(SK)||"null");if(s)S=Object.assign(S,s);S.com=S.com||{};S.add=S.add||{};S.xs=S.xs||{};S.xc=S.xc||{};S.del=S.del||{}}catch(e){}
+let S={lt:{add:[],edit:{},del:{}},lz:{add:[],edit:{},del:{}},del:{},v:"d",rates:{},stat:{},com:{},add:{},xs:{},xc:{},sel:"2.2"};
+const nl=o=>{o=o||{};return{add:Array.isArray(o.add)?o.add:[],edit:o.edit||{},del:o.del||{}}};try{const s=JSON.parse(localStorage.getItem(SK)||"null");if(s)S=Object.assign(S,s);S.lt=nl(S.lt);S.lz=nl(S.lz);S.com=S.com||{};S.add=S.add||{};S.xs=S.xs||{};S.xc=S.xc||{};S.del=S.del||{}}catch(e){}
 const hid=m=>m?m[1].replace(/-/g,"."):null;const h=hid(location.hash.match(/^#pion-([0-9-]+)$/));if(h&&P.some(p=>p.id===h))S.sel=h;
 let dirty=false;window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});const save=()=>{dirty=true;try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
 const TOPS=new Set(["12", "2", "4", "7"]);const PID=new Set(P.flatMap(p=>p.pos.map(x=>x.id)));const dd=s=>s.startsWith("https://")?s:s.replace(/(?<![\w.-])(\d+(?:\.\d+)?-\d+)(?![\w-])/g,(m,a)=>{if(!PID.has(a))return m;const i=a.lastIndexOf("-"),b=a.slice(0,i);return TOPS.has(b)?b+".0."+a.slice(i+1):b+"."+a.slice(i+1)});const dk=(p,x)=>p.id+"|"+x.pos+"|"+String(x.txt).slice(0,60);const gone=(p,x)=>!!S.del[dk(p,x)];const PV=p=>p.props.filter(x=>!gone(p,x));const nAdd=p=>posOf(p).reduce((s,x)=>s+(S.add[x.id]||[]).length,0);const nPr=p=>PV(p).length+nAdd(p);const nPos=x=>(P.flatMap(PV).filter(r=>r.pos===x.id).length)+(S.add[x.id]||[]).length;const esc0=s=>String(s??"");const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const escd=s=>dd(esc(s));
@@ -241,7 +241,7 @@ function propList(p,os){
    return `<li class="pr"><div class="pm"><b>${esc(o.my!==undefined?x.name:x.txt)}</b> <div class="w">${esc(x.typ||"")}</div><div class="w">${o.my!==undefined?"dodane przez Ciebie":"niepotwierdzone"}</div>${x.gdzie?`<div class="w">${esc(x.gdzie)}</div>`:""}${x.uw&&o.my===undefined?`<div class="w">${esc(String(x.uw).replace(/niepotwierdzone\.?\s*/gi,"").trim())}</div>`:""}${o.my!==undefined&&x.note?`<div class="w">${esc(x.note)}</div>`:""}${src?`<div>${src}</div>`:""}</div><div class="pc"><input class="cm" data-c="${esc(o.k)}" value="${esc(S.com[o.k]||"")}" placeholder="komentarz" aria-label="Komentarz do propozycji">${o.my!==undefined?`<button class="btn sm" data-del="${esc(ps.id)}|${o.my}" aria-label="Usuń propozycję">Usuń</button>`:`<button class="btn sm" data-delb="${esc(dk(p,x))}" aria-label="Usuń propozycję">Usuń</button>`}</div></li>`}).join("");
   return `<div class="ps"><h4>${ps.my!==undefined?"":escd(ps.id)+" "}${escd(ps.name)}${ps.my!==undefined?` <span class="w">(dodane przez Ciebie)</span> <button class="btn sm" data-delx="xs|${esc(p.id)}|${ps.my}" aria-label="Usuń stanowisko">Usuń</button>`:""} <small>${base.length+mine.length} propozycji</small></h4>${ps.osobno?'<p class="w">Stanowisko obsadzane osobno, własne propozycje możesz dopisać poniżej.</p>':""}${rows?`<ul class="pl">${rows}</ul>`:'<p class="w">Brak propozycji.</p>'}<details class="ad"><summary>+ Dodaj propozycję</summary><div class="af" data-pos="${esc(ps.id)}"><input data-f="name" placeholder="Osoba lub firma" aria-label="Osoba lub firma"><select data-f="typ" aria-label="Typ"><option>osoba</option><option>firma</option></select><input data-f="note" placeholder="Uwagi, kontakt, źródło (opcjonalnie)" aria-label="Uwagi"><button class="btn sm" data-addp="${esc(ps.id)}">Dodaj</button></div></details></div>`}).join("")+(posOf(p).length?"":`<p class="w">Brak stanowisk w tym pionie.</p>`)+(Object.keys(S.del).some(k=>k.startsWith(p.id+"|"))?`<p><button class="btn sm" data-restore="${esc(p.id)}">Przywróć usunięte propozycje (${Object.keys(S.del).filter(k=>k.startsWith(p.id+"|")).length})</button></p>`:"")+`<details class="ad"><summary>+ Dodaj stanowisko</summary><div class="af" data-pid="${esc(p.id)}"><input data-f="sname" placeholder="Nazwa stanowiska" aria-label="Nazwa stanowiska"><button class="btn sm" data-adds="${esc(p.id)}">Dodaj</button></div></details>`;
 }
-function all(){top();tree();panel();if(!document.getElementById('org').hidden)org()}
+function all(){top();tree();panel();renderLists();if(!document.getElementById('org').hidden)org()}
 document.getElementById("treebox").addEventListener("click",e=>{const b=e.target.closest(".node");if(!b)return;S.sel=b.dataset.id;save();history.replaceState(null,"","#pion-"+S.sel.replace(/\./g,"-"));tree();panel();if(innerWidth<=820)document.getElementById("panel").scrollIntoView({behavior:"smooth"})});
 seg.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.v=b.dataset.v;save();all()});
 const pn=document.getElementById("panel");
@@ -260,13 +260,29 @@ pn.addEventListener("click",e=>{const a=e.target.closest("[data-addp]");if(a){co
  const d=e.target.closest("[data-del]");if(d){const[id,i]=d.dataset.del.split("|");S.add[id].splice(+i,1);save();all()}});
 
 const dlg=document.getElementById("dlg"),$=id=>document.getElementById(id);
-const FK=["rates","stat","com","add","xs","xc","del","v"];
+const LD={t:{b:r=>[r[0],r[1]+(r[2]&&r[2]!=="—"?"; "+r[2]:""),r[3],r[4],r[7]||r[6]||""],l:["Typ","Osoby","Tytuły","Pakiet czy osobno","Uwagi"],src:()=>X.t,st:()=>S.lt,tb:"tand",rs:"rt",ttl:"Tandem lub zespół"},z:{b:r=>[r[0],r[3],r[2],r[6]||""],l:["Kategoria","Przykłady","Kierunek poszukiwań","Uwagi"],src:()=>X.z,st:()=>S.lz,tb:"zapl",rs:"rz",ttl:"Zaplecze lub partner"}};
+function lrows(k){const d=LD[k],st=d.st();const base=d.src().map((r,i)=>({id:"b|"+i,f:st.edit["b|"+i]||d.b(r),del:!!st.del["b|"+i]}));const add=st.add.map((f,i)=>({id:"a|"+i,f:st.edit["a|"+i]||f,del:false}));return base.concat(add)}
+function renderLists(){["t","z"].forEach(k=>{const d=LD[k],st=d.st();const rows=lrows(k);const vis=rows.filter(r=>!r.del);
+ $(d.tb).innerHTML=vis.map(r=>`<tr>${r.f.map((v,i)=>`<td data-l="${esc(d.l[i])}">${esc(v)}</td>`).join("")}<td data-l="" style="white-space:nowrap"><button class="btn sm" data-ledit="${k}|${r.id}">Edytuj</button> <button class="btn sm" data-ldel="${k}|${r.id}" aria-label="Usuń wiersz">Usuń</button></td></tr>`).join("");
+ const nd=rows.length-vis.length;$(d.rs).innerHTML=nd?`<button class="btn sm" data-lrest="${k}">Przywróć usunięte (${nd})</button>`:""})}
+const dlg2=document.createElement("dialog");dlg2.innerHTML='<form id="df2" style="display:grid;gap:10px;min-width:min(32em,86vw)"><h3 id="dt2" style="margin:0"></h3><div id="df2f" style="display:grid;gap:10px"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="button" id="dc2">Anuluj</button><button class="btn" type="submit" id="do2" style="font-weight:600">Zapisz</button></div></form>';document.body.appendChild(dlg2);
+let ed=null;
+function lopen(k,id){const d=LD[k];ed={k,id};const cur=id?lrows(k).find(r=>r.id===id).f:d.l.map(()=>"");$("dt2").textContent=(id?"Edytuj: ":"Dodaj: ")+d.ttl;
+ $("df2f").innerHTML=d.l.map((l,i)=>`<label style="display:grid;gap:4px;font-size:14px;color:var(--mut)">${esc(l)}<textarea data-i="${i}" rows="${i==1||i>=d.l.length-1?3:2}" style="font:inherit;font-size:15px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)">${esc(cur[i])}</textarea></label>`).join("");dlg2.showModal()}
+$("dc2").addEventListener("click",()=>dlg2.close());
+$("df2").addEventListener("submit",e=>{e.preventDefault();const d=LD[ed.k],st=d.st();const f=[...$("df2f").querySelectorAll("textarea")].map(x=>x.value.trim());if(!f.some(Boolean)){$("df2f").querySelector("textarea").focus();return}
+ if(ed.id)st.edit[ed.id]=f;else st.add.push(f);save();dlg2.close();renderLists()});
+document.addEventListener("click",e=>{const a=e.target.closest("[data-ladd]");if(a){lopen(a.dataset.ladd);return}const b=e.target.closest("[data-ledit]");if(b){const[k,id]=b.dataset.ledit.split(/\|(.+)/);lopen(k,id);return}
+ const c=e.target.closest("[data-ldel]");if(c){const[k,id]=c.dataset.ldel.split(/\|(.+)/);const st=LD[k].st();if(id[0]==="a"){const i=+id.slice(2);st.add.splice(i,1);Object.keys(st.edit).filter(x=>x[0]==="a").forEach(x=>delete st.edit[x])}else st.del[id]=1;save();renderLists();return}
+ const r=e.target.closest("[data-lrest]");if(r){LD[r.dataset.lrest].st().del={};save();renderLists()}});
+
+const FK=["rates","stat","com","add","xs","xc","del","lt","lz","v"];
 $("sv").addEventListener("click",async()=>{const o={format:"drzewo-ekip",wersja:2,zapisano:new Date().toISOString(),meta:META,P,X};FK.forEach(k=>o[k]=S[k]);const txt=JSON.stringify(o,null,1);const name="Drzewo_ekip_"+new Date().toISOString().slice(0,10)+".json";
  try{if(dl){await dl.save({filename:name,data:txt});dirty=false;msg("Zapisano plik "+name+". Prześlij go dalej, odbiorca użyje „Wczytaj plik”.")}else throw 0}catch(e){try{await navigator.clipboard.writeText(txt);dirty=false;msg("Pobieranie niedostępne. Skopiowałem zawartość do schowka: wklej do pliku .json.")}catch(e2){msg("Nie udało się zapisać pliku w tym widoku.")}}});
 $("ld").addEventListener("click",()=>$("lf").click());
 $("lf").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const r=await importFile(f,m=>msg(m));if(r===true||!r)return;const o=r;
  try{localStorage.setItem(SK+"-kopia",JSON.stringify(S))}catch(x){}
- FK.forEach(k=>{if(o[k]!==undefined)S[k]=o[k]});S.com=S.com||{};S.add=S.add||{};S.xs=S.xs||{};S.xc=S.xc||{};S.del=S.del||{};dirty=false;save();dirty=false;all();msg("Wczytano zmiany z pliku "+f.name+". Dotychczasowe zmiany w tej przeglądarce zostały zastąpione.")});
+ FK.forEach(k=>{if(o[k]!==undefined)S[k]=o[k]});S.com=S.com||{};S.add=S.add||{};S.xs=S.xs||{};S.xc=S.xc||{};S.del=S.del||{};S.lt=nl(S.lt);S.lz=nl(S.lz);dirty=false;save();dirty=false;all();msg("Wczytano zmiany z pliku "+f.name+". Dotychczasowe zmiany w tej przeglądarce zostały zastąpione.")});
 $("clr").addEventListener("click",()=>{dirty=false;try{localStorage.removeItem(DK);localStorage.removeItem(SK)}catch(x){}location.reload()});
  try{localStorage.setItem(SK+"-kopia",JSON.stringify(S))}catch(x){}
 
@@ -299,8 +315,6 @@ const msg=t=>{document.getElementById("msg").textContent=t};
 let dl=null;
 document.getElementById("csv").addEventListener("click",async()=>{try{if(dl){await dl.save({filename:"Drzewo_ekip.csv",data:csv()});msg("Plik CSV zapisany. Otwiera się w Excelu (separator średnik).")}else throw 0}catch(e){msg("Pobieranie niedostępne w tym widoku. Użyj przycisku Kopiuj i wklej do Excela.")}});
 document.getElementById("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(csv().slice(1).replace(/;/g,"\t").replace(/"/g,""));msg("Skopiowano. Wklej do pustego arkusza Excela.")}catch(e){msg("Nie udało się skopiować w tej przeglądarce.")}});
-document.getElementById('tand').innerHTML=X.t.map(r=>`<tr><td data-l="Typ">${esc(r[0])}</td><td data-l="Osoby">${esc(r[1])}${r[2]&&r[2]!=='—'?'; '+esc(r[2]):''}</td><td data-l="Tytuły">${esc(r[3])}</td><td data-l="Pakiet">${esc(r[4])}</td><td data-l="Uwagi">${esc(r[7]||r[6])}</td></tr>`).join('');
-document.getElementById('zapl').innerHTML=X.z.map(r=>`<tr><td data-l="Kategoria">${esc(r[0])}</td><td data-l="Przykłady">${esc(r[3])}</td><td data-l="Kierunek">${esc(r[2])}</td><td data-l="Uwagi">${esc(r[6])}</td></tr>`).join('');
 all();
 (async()=>{try{dl=await window.claude?.use?.("downloads")||null}catch(e){dl=null}})();
 }
