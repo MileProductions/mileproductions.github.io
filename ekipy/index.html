@@ -154,7 +154,8 @@ if(!DATA){["hdr","wrap","ftr","org"].forEach(i=>{const e=document.getElementById
  document.getElementById("stl").addEventListener("click",()=>document.getElementById("stf").click());
  document.getElementById("stf").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)importFile(f,m=>{document.getElementById("stm").textContent=m})});
 }else{
-const META=DATA.meta||{};const P=DATA.P;P.sort((a,b)=>parseFloat(a.id)-parseFloat(b.id));const X=DATA.X||{t:[],z:[]};
+const norm=p=>{["pos","props","calc","ryc"].forEach(k=>{if(!Array.isArray(p[k]))p[k]=[]});["id","name","parent","cel","ek","wej","zal","sc","uw"].forEach(k=>{if(p[k]==null)p[k]=""});p.pos.forEach(x=>{["id","name","ek","wej","cel","uw","parent"].forEach(k=>{if(x[k]==null)x[k]=""})});p.props.forEach(x=>{["pos","stan","typ","txt","gdzie","src","uw"].forEach(k=>{if(x[k]==null)x[k]=""})});p.calc.forEach(x=>{if(x.os==null)x.os=1;if(x.unc==null)x.unc=""});p.ryc.forEach(x=>{if(x.unc==null)x.unc="";if(x.note==null)x.note=""});return p};
+const META=DATA.meta||{};const P=DATA.P.map(norm);P.sort((a,b)=>parseFloat(a.id)-parseFloat(b.id));const X=Object.assign({t:[],z:[]},DATA.X||{});
 document.title=META.tytul||"Drzewo ekip realizacyjnych";document.getElementById("h1").textContent=META.tytul||"Drzewo ekip realizacyjnych";document.getElementById("ndat").textContent=META.nda||"";
 document.getElementById("zal").innerHTML=(META.zal||[]).map(x=>`<p style="margin:0 0 8px">${x}</p>`).join("");
 document.getElementById("zr").innerHTML=(META.zr||[]).map(x=>`<li><a href="${x.u}">${x.t}</a>${x.o?": "+x.o:""}</li>`).join("");
