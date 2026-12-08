@@ -179,7 +179,7 @@ function top(){
  const v=vv();let t=0,f=0,a=0;P.forEach(p=>{const c=pcost(p,v);t+=c.t;f+=c.n;a+=c.all});
  document.getElementById("sum").textContent=zl(t);
  document.getElementById("sumlbl").textContent="Suma wpisanych pozycji, "+v.days+" dni zdjęciowych";
- const pos=P.reduce((s,p)=>s+p.pos.length,0),pr=P.reduce((s,p)=>s+nPr(p),0),conf=P.reduce((s,p)=>s+p.pos.filter(x=>stat(x.id)==="potwierdzone").length,0);
+ const pos=P.reduce((s,p)=>s+posOf(p).length,0),pr=P.reduce((s,p)=>s+nPr(p),0),conf=P.reduce((s,p)=>s+p.pos.filter(x=>stat(x.id)==="potwierdzone").length,0);
  document.getElementById("meta").innerHTML=`<span><b>${P.length}</b> pionów</span><span><b>${pos}</b> stanowisk</span><span><b>${pr}</b> propozycji, wszystkie niepotwierdzone</span><span><b>${conf}</b> potwierdzonych</span><span>Stawki wpisane: <b>${f} z ${a}</b> pozycji kosztowych</span>`;
  seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.v));
 }
@@ -187,7 +187,7 @@ function tree(){
  const v=vv();
  const row=p=>{const c=pcost(p,v);const os=p.pos.some(x=>x.osobno)&&!p.test;
   const cls=p.test?"t":(os?"os":"");
-  const sub=p.test?`${p.pos.length} stanowisk, ${nPr(p)} propozycji`:(os?"zawiera stanowisko obsadzane osobno":`${p.pos.length} stanowisk, sama struktura`);
+  const sub=p.test?`${posOf(p).length} stanowisk, ${nPr(p)} propozycji`:(os?"zawiera stanowisko obsadzane osobno":`${posOf(p).length} stanowisk, sama struktura`);
   return `<button class="node ${cls}" data-id="${p.id}" aria-current="${p.id===S.sel}"><span class="strip"></span><span class="nm">${esc(p.id)}. ${esc(p.name)}<small>${sub}</small></span><span class="cost">${c.all?(c.n?zl(c.t):"stawki: 0 z "+c.all):""}</span></button>`};
  const pk=p=>p.parent==="—"?null:p.parent.split("-")[0];
  const rec=(id,d)=>{const p=P.find(x=>x.id===id);const ch=P.filter(x=>x.id!==id&&pk(x)===id).sort((a,b)=>a.id-b.id);return `<div style="padding-left:${Math.min(d,3)*14}px">${row(p)}</div>`+ch.map(x=>rec(x.id,d+1)).join("")};
@@ -205,7 +205,7 @@ function panel(){
  if(p.test)html+=`<div class="facts"><div><span>Ekipa min / standard</span>${esc(p.ek)}</div><div><span>Wejście</span>${esc(p.wej)}</div><div><span>Zależności</span>${esc(p.zal)}</div><div><span>Sceny z wyciągu</span>${esc(p.sc)}</div></div>`;
  if(p.uw)html+=`<p class="cel" style="font-size:15px;color:var(--mut)">${esc(p.uw)}</p>`;
  html+=`<h3>Stanowiska <small>status ustawiasz tutaj</small></h3><div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Stanowisko</th><th>Ekipa</th><th>Wejście</th><th>Uwagi</th><th>Status</th></tr></thead><tbody>`+
- p.pos.map(x=>`<tr class="${x.osobno?"os":""}"><td data-l="ID">${escd(x.id)}</td><td data-l="Stanowisko">${esc(x.name)}${x.osobno?' <span class="tag o" style="margin:0">obsadzane osobno</span>':""}</td><td data-l="Ekipa">${esc(x.ek)}</td><td data-l="Wejście">${esc(x.wej)}</td><td data-l="Uwagi">${escd([x.cel,(x.uw||"").replace(/Propozycji \(osoby i firmy\): \d+/,"Propozycji (osoby i firmy): "+nPos(x))].filter(Boolean).join(" "))}</td><td data-l="Status">${x.osobno?'<span style="color:var(--mut)">osobny wątek</span>':`<select data-s="${esc(x.id)}" aria-label="Status ${esc(x.name)}">${ST.map(s=>`<option${s===stat(x.id)?" selected":""}>${s}</option>`).join("")}</select>`}</td></tr>`).join("")+`</tbody></table></div>`;
+ posOf(p).map(x=>`<tr class="${x.osobno?"os":""}"><td data-l="ID">${x.my!==undefined?"nowe":escd(x.id)}</td><td data-l="Stanowisko">${esc(x.name)}${x.my!==undefined?` <button class="btn sm" data-delx="xs|${esc(p.id)}|${x.my}" aria-label="Usuń stanowisko">Usuń</button>`:""}${x.osobno?' <span class="tag o" style="margin:0">obsadzane osobno</span>':""}</td><td data-l="Ekipa">${esc(x.ek)}</td><td data-l="Wejście">${esc(x.wej)}</td><td data-l="Uwagi">${escd([x.cel,(x.uw||"").replace(/Propozycji \(osoby i firmy\): \d+/,"Propozycji (osoby i firmy): "+nPos(x))].filter(Boolean).join(" "))}</td><td data-l="Status">${x.osobno?'<span style="color:var(--mut)">osobny wątek</span>':`<select data-s="${esc(x.id)}" aria-label="Status ${esc(x.name)}">${ST.map(s=>`<option${s===stat(x.id)?" selected":""}>${s}</option>`).join("")}</select>`}</td></tr>`).join("")+`</tbody></table></div>`;
  html+=`<h3>Propozycje osób i firm <small>${nPr(p)} pozycji, wszystkie niepotwierdzone</small></h3>`;
  html+=propList(p,os);
  html+=`<h3>Koszt pionu <small id="csm">${v.days} dni zdjęciowych: ${c.n?zl(c.t):"brak wpisanych stawek"}</small></h3>`;
@@ -222,7 +222,7 @@ function panel(){
 function org(){
  const v=vv();const pk=p=>p.parent==="—"?null:p.parent.split("-")[0];
  const card=(p,top)=>{const c=pcost(p,v);const os=p.pos.some(x=>x.osobno)&&!p.test;const cls=top?"top":(os?"os":(nPr(p)?"t":""));
-  const np=nPr(p);return `<button class="card ${cls}" data-go="${p.id}"><b>${esc(p.id)}. ${esc(p.name)}</b><small>${p.pos.length} stanowisk${np?`, ${np} propozycji`:""}${c.n?`, ${zl(c.t)}`:""}</small></button>`};
+  const np=nPr(p);return `<button class="card ${cls}" data-go="${p.id}"><b>${esc(p.id)}. ${esc(p.name)}</b><small>${posOf(p).length} stanowisk${np?`, ${np} propozycji`:""}${c.n?`, ${zl(c.t)}`:""}</small></button>`};
  const rec=p=>{const ch=P.filter(x=>x.id!==p.id&&pk(x)===p.id);return card(p)+(ch.length?`<div class="kids">${ch.map(rec).join("")}</div>`:"")};
  const root=P.find(x=>x.id==="1");const top=P.filter(x=>x.id!=="1"&&pk(x)==="1");
  document.getElementById("org").innerHTML=`<div class="leg"><span><i style="display:inline-block;width:10px;height:10px;background:var(--g);border-radius:2px;margin-right:6px"></i>ma propozycje osób lub firm</span><span><i style="display:inline-block;width:10px;height:10px;background:var(--o);border-radius:2px;margin-right:6px"></i>zawiera stanowisko obsadzane osobno</span><span><i style="display:inline-block;width:10px;height:10px;background:var(--line);border-radius:2px;margin-right:6px"></i>brak propozycji</span></div><p class="hint">Kliknij kartę, aby zobaczyć stanowiska, propozycje i koszt. Piony podrzędne są wcięte pod pionem, któremu podlegają.</p><div class="root">${card(root,true)}</div><div class="cols">${top.map(p=>`<div class="col">${rec(p)}</div>`).join("")}</div>`;
