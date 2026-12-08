@@ -164,7 +164,7 @@ const ST=["pusty","propozycje","w rozmowach","potwierdzone"];
 let S={v:"d",rates:{},stat:{},com:{},add:{},xs:{},xc:{},sel:"2.2"};
 try{const s=JSON.parse(localStorage.getItem(SK)||"null");if(s)S=Object.assign(S,s);S.com=S.com||{};S.add=S.add||{};S.xs=S.xs||{};S.xc=S.xc||{}}catch(e){}
 const hid=m=>m?m[1].replace(/-/g,"."):null;const h=hid(location.hash.match(/^#pion-([0-9-]+)$/));if(h&&P.some(p=>p.id===h))S.sel=h;
-const save=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
+let dirty=false;window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});const save=()=>{dirty=true;try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
 const TOPS=new Set(["12", "2", "4", "7"]);const PID=new Set(P.flatMap(p=>p.pos.map(x=>x.id)));const dd=s=>s.startsWith("https://")?s:s.replace(/(?<![\w.-])(\d+(?:\.\d+)?-\d+)(?![\w-])/g,(m,a)=>{if(!PID.has(a))return m;const i=a.lastIndexOf("-"),b=a.slice(0,i);return TOPS.has(b)?b+".0."+a.slice(i+1):b+"."+a.slice(i+1)});const nAdd=p=>posOf(p).reduce((s,x)=>s+(S.add[x.id]||[]).length,0);const nPr=p=>p.props.length+nAdd(p);const nPos=x=>(P.flatMap(p=>p.props).filter(r=>r.pos===x.id).length)+(S.add[x.id]||[]).length;const esc0=s=>String(s??"");const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const escd=s=>dd(esc(s));
 const zl=n=>Math.round(n).toLocaleString("pl-PL")+" zł";
 const vv=()=>V.find(x=>x.k===S.v);
@@ -259,12 +259,12 @@ pn.addEventListener("click",e=>{const a=e.target.closest("[data-addp]");if(a){co
 const dlg=document.getElementById("dlg"),$=id=>document.getElementById(id);
 const FK=["rates","stat","com","add","xs","xc","v"];
 $("sv").addEventListener("click",async()=>{const o={format:"drzewo-ekip",wersja:2,zapisano:new Date().toISOString(),meta:META,P,X};FK.forEach(k=>o[k]=S[k]);const txt=JSON.stringify(o,null,1);const name="Drzewo_ekip_"+new Date().toISOString().slice(0,10)+".json";
- try{if(dl){await dl.save({filename:name,data:txt});msg("Zapisano plik "+name+". Prześlij go dalej, odbiorca użyje „Wczytaj plik”.")}else throw 0}catch(e){try{await navigator.clipboard.writeText(txt);msg("Pobieranie niedostępne. Skopiowałem zawartość do schowka: wklej do pliku .json.")}catch(e2){msg("Nie udało się zapisać pliku w tym widoku.")}}});
+ try{if(dl){await dl.save({filename:name,data:txt});dirty=false;msg("Zapisano plik "+name+". Prześlij go dalej, odbiorca użyje „Wczytaj plik”.")}else throw 0}catch(e){try{await navigator.clipboard.writeText(txt);dirty=false;msg("Pobieranie niedostępne. Skopiowałem zawartość do schowka: wklej do pliku .json.")}catch(e2){msg("Nie udało się zapisać pliku w tym widoku.")}}});
 $("ld").addEventListener("click",()=>$("lf").click());
 $("lf").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const r=await importFile(f,m=>msg(m));if(r===true||!r)return;const o=r;
  try{localStorage.setItem(SK+"-kopia",JSON.stringify(S))}catch(x){}
- FK.forEach(k=>{if(o[k]!==undefined)S[k]=o[k]});S.com=S.com||{};S.add=S.add||{};S.xs=S.xs||{};S.xc=S.xc||{};save();all();msg("Wczytano zmiany z pliku "+f.name+". Dotychczasowe zmiany w tej przeglądarce zostały zastąpione.")});
-$("clr").addEventListener("click",()=>{try{localStorage.removeItem(DK);localStorage.removeItem(SK)}catch(x){}location.reload()});
+ FK.forEach(k=>{if(o[k]!==undefined)S[k]=o[k]});S.com=S.com||{};S.add=S.add||{};S.xs=S.xs||{};S.xc=S.xc||{};dirty=false;save();dirty=false;all();msg("Wczytano zmiany z pliku "+f.name+". Dotychczasowe zmiany w tej przeglądarce zostały zastąpione.")});
+$("clr").addEventListener("click",()=>{dirty=false;try{localStorage.removeItem(DK);localStorage.removeItem(SK)}catch(x){}location.reload()});
  try{localStorage.setItem(SK+"-kopia",JSON.stringify(S))}catch(x){}
 
 [["bt","xt"],["bz","xz"]].forEach(([b,s])=>$(b).addEventListener("click",()=>{const h=!$(s).hidden;$(s).hidden=h;$(b).setAttribute("aria-pressed",!h)}));
