@@ -195,16 +195,16 @@ function tree(){
  const rec=(id,d)=>{const p=P.find(x=>x.id===id);const ch=P.filter(x=>x.id!==id&&pk(x)===id).sort((a,b)=>parseFloat(a.id)-parseFloat(b.id));const col=!!S.col[id];
   const chv=ch.length?`<button class="chv" data-tog="${esc(id)}" aria-expanded="${!col}" aria-label="${col?"Rozwiń":"Zwiń"} podpozycje ${esc(p.name)}">${col?"▸":"▾"}</button>`:`<span class="chv0"></span>`;
   return `<div class="trow" style="padding-left:${Math.min(d,3)*14}px">${chv}<div style="flex:1;min-width:0">${row(p)}</div></div>`+(col?"":ch.map(x=>rec(x.id,d+1)).join(""))};
- document.getElementById("treebox").innerHTML=`<div style="margin:0 0 8px"><button class="btn sm" data-togall="1">${P.some(p=>p.id!=="1"&&P.some(q=>q.id!==p.id&&pkG(q)===p.id)&&!S.col[p.id])?"Zwiń wszystkie":"Rozwiń wszystkie"}</button></div>`+rec("1",0);
+ document.getElementById("treebox").innerHTML=`<div style="margin:0 0 8px"><button class="btn sm" data-togall="1">${P.some(p=>p.id!=="1"&&P.some(q=>q.id!==p.id&&pkG(q)===p.id)&&!S.col[p.id])?"Zwiń wszystkie":"Rozwiń wszystkie"}</button></div>`+rec("1",0)+P.filter(x=>x.id!=="1"&&x.parent==="—").map(x=>rec(x.id,0)).join("");
 }
 function panel(){
  const p=P.find(x=>x.id===S.sel),v=vv(),c=pcost(p,v);
  const os=p.pos.filter(x=>x.osobno);
  const parent=P.find(q=>q.id===p.parent.split("-")[0]&&q.id!==p.id);
  let html=`<h2>${esc(p.id)}. ${esc(p.name)}</h2>`;
- if(p.my&&!P.some(q=>q.id!==p.id&&pkG(q)===p.id))html+=`<p><button class="btn sm" data-delp="${esc(p.id)}">Usuń ten pion</button></p>`;
+ if(p.my){const nk=P.filter(q=>q.id!==p.id&&q.id.startsWith(p.id+".")).length;html+=`<p><button class="btn sm" data-delp="${esc(p.id)}" data-nk="${nk}">${S.confirmDel===p.id?"Na pewno? Kliknij ponownie, aby usunąć"+(nk?" pion i jego "+nk+" podpion"+(nk>1?"y":""):" pion"):"Usuń ten pion"}</button></p>`}
  html+=p.test?`<span class="tag g">Uzupełnione</span>`:`<span class="tag n">Sama struktura, do uzupełnienia</span>`;
- html+=`<span class="tag n">Podlega: ${parent?esc(parent.name):"producent"}</span>`;
+ html+=`<span class="tag n">${p.my&&p.parent==="—"?"Pion niezależny":"Podlega: "+(parent?esc(parent.name):"producent")}</span>`;
  if(p.cel)html+=`<p class="cel">${esc(p.cel)}</p>`;
  if(p.test)html+=`<div class="facts"><div><span>Ekipa min / standard</span>${esc(p.ek)}</div><div><span>Wejście</span>${esc(p.wej)}</div><div><span>Zależności</span>${esc(p.zal)}</div><div><span>Sceny z wyciągu</span>${esc(p.sc)}</div></div>`;
  if(p.uw)html+=`<p class="cel" style="font-size:15px;color:var(--mut)">${esc(p.uw)}</p>`;
@@ -228,7 +228,7 @@ function org(){
  const card=(p,top)=>{const c=pcost(p,v);const os=p.pos.some(x=>x.osobno)&&!p.test;const cls=top?"top":(os?"os":(nPr(p)?"t":""));
   const np=nPr(p);return `<button class="card ${cls}" data-go="${p.id}"><b>${esc(p.id)}. ${esc(p.name)}</b><small>${posOf(p).length} stanowisk${np?`, ${np} propozycji`:""}${c.n?`, ${zl(c.t)}`:""}</small></button>`};
  const rec=p=>{const ch=P.filter(x=>x.id!==p.id&&pk(x)===p.id);return card(p)+(ch.length?`<div class="kids">${ch.map(rec).join("")}</div>`:"")};
- const root=P.find(x=>x.id==="1");const top=P.filter(x=>x.id!=="1"&&pk(x)==="1");
+ const root=P.find(x=>x.id==="1");const top=P.filter(x=>x.id!=="1"&&(pk(x)==="1"||x.parent==="—"));
  document.getElementById("org").innerHTML=`<div class="leg"><span><i style="display:inline-block;width:10px;height:10px;background:var(--g);border-radius:2px;margin-right:6px"></i>ma propozycje osób lub firm</span><span><i style="display:inline-block;width:10px;height:10px;background:var(--line);border-radius:2px;margin-right:6px"></i>brak propozycji</span></div><p class="hint">Kliknij kartę, aby zobaczyć stanowiska, propozycje i koszt. Piony podrzędne są wcięte pod pionem, któremu podlegają.</p><div class="root">${card(root,true)}</div><div class="cols">${top.map(p=>`<div class="col">${rec(p)}</div>`).join("")}</div>`;
 }
 function view(m){const o=m==="s";document.getElementById("org").hidden=!o;document.getElementById("wrap").hidden=o;document.getElementById("tl").setAttribute("aria-pressed",!o);document.getElementById("ts").setAttribute("aria-pressed",o);if(o)org()}
@@ -256,7 +256,7 @@ pn.addEventListener("input",e=>{const i=e.target.closest("input[data-r]");if(!i)
 
 pn.addEventListener("input",e=>{const c=e.target.closest("input[data-c]");if(c){S.com[c.dataset.c]=c.value;if(!c.value)delete S.com[c.dataset.c];save()}});
 pn.addEventListener("click",e=>{const a=e.target.closest("[data-addp]");if(a){const f=a.closest(".af"),n=f.querySelector('[data-f=name]').value.trim();if(!n){f.querySelector('[data-f=name]').focus();return}const id=a.dataset.addp;(S.add[id]=S.add[id]||[]).push({name:n,typ:f.querySelector('[data-f=typ]').value,note:f.querySelector('[data-f=note]').value.trim()});save();all();return}
- const dp=e.target.closest("[data-delp]");if(dp){const id=dp.dataset.delp;S.xp=S.xp.filter(x=>x.id!==id);delete S.xs[id];delete S.xc[id];rebuildP();S.sel="1";save();history.replaceState(null,"","#pion-1");all();return}
+ const dp=e.target.closest("[data-delp]");if(dp){const id=dp.dataset.delp;if(S.confirmDel!==id){S.confirmDel=id;panel();return}delete S.confirmDel;const gone2=x=>x.id===id||x.id.startsWith(id+".");S.xp.filter(gone2).forEach(x=>{delete S.xs[x.id];delete S.xc[x.id]});S.xp=S.xp.filter(x=>!gone2(x));rebuildP();S.sel="1";save();history.replaceState(null,"","#pion-1");all();return}
  const sa=e.target.closest("[data-adds]");if(sa){const f=sa.closest(".af"),n=f.querySelector("[data-f=sname]").value.trim();if(!n){f.querySelector("[data-f=sname]").focus();return}const id=sa.dataset.adds;(S.xs[id]=S.xs[id]||[]).push({name:n});save();all();return}
  const ca=e.target.closest("[data-addc]");if(ca){const f=ca.closest(".af"),n=f.querySelector("[data-f=cname]").value.trim();if(!n){f.querySelector("[data-f=cname]").focus();return}const os=Math.max(1,parseInt(f.querySelector("[data-f=cos]").value)||1),dv=parseInt(f.querySelector("[data-f=cdni]").value),id=ca.dataset.addc;(S.xc[id]=S.xc[id]||[]).push({name:n,os,dni:dv>0?dv:undefined});save();all();return}
  const dx=e.target.closest("[data-delx]");if(dx){const[k,id,i]=dx.dataset.delx.split("|");const arr=S[k];if(arr[id]){if(k==="xc")delete S.rates["xc|"+id+"|"+i];arr[id].splice(+i,1)}save();all();return}
@@ -269,7 +269,7 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function flat(l){l=nl(l);const add=l.add.map((f,i)=>l.edit["a|"+i]||f);const edit={};Object.keys(l.edit).forEach(k=>{if(k[0]==="b")edit[k]=l.edit[k]});return{add,edit,del:Object.assign({},l.del)}}
 function remapPion(o,a,b){let s=JSON.stringify(o).split("xs|"+a+"|").join("xs|"+b+"|").split("xc|"+a+"|").join("xc|"+b+"|");const r=JSON.parse(s);["xs","xc"].forEach(k=>{if(r[k]&&r[k][a]!==undefined){r[k][b]=r[k][a];delete r[k][a]}});return r}
 function mergeState(o0){const st={n:0,j:0,c:0};const mp={};let o=o0;
- (Array.isArray(o0.xp)?o0.xp:[]).forEach(u=>{const ex=S.xp.find(x=>x.name===u.name&&x.parent===u.parent);if(ex){if(ex.id!==u.id)o=remapPion(o,u.id,ex.id);return}const used=P.some(p=>p.id===u.id);let id=u.id;if(used){const par=u.parent;if(par==="1")id=String(Math.max(...P.filter(p=>!p.id.includes(".")).map(p=>parseInt(p.id)))+1);else{const subs=P.filter(p=>p.id.startsWith(par+".")).map(p=>parseInt(p.id.split(".")[1]));id=par+"."+((subs.length?Math.max(...subs):0)+1)}o=remapPion(o,u.id,id)}S.xp.push({id,name:u.name,parent:u.parent});rebuildP();st.n++});
+ (Array.isArray(o0.xp)?o0.xp:[]).forEach(u=>{const ex=S.xp.find(x=>x.name===u.name&&x.parent===u.parent);if(ex){if(ex.id!==u.id)o=remapPion(o,u.id,ex.id);return}const used=P.some(p=>p.id===u.id);let id=u.id;if(used){const par=u.parent;if(par==="1"||par==="—")id=String(Math.max(...P.filter(p=>!p.id.includes(".")).map(p=>parseInt(p.id)))+1);else{const subs=P.filter(p=>p.id.startsWith(par+".")).map(p=>parseInt(p.id.split(".")[1]));id=par+"."+((subs.length?Math.max(...subs):0)+1)}o=remapPion(o,u.id,id)}S.xp.push({id,name:u.name,parent:u.parent});rebuildP();st.n++});
  const ul=(ml,ol,op,np)=>{ml=ml||[];(ol||[]).forEach((it,i)=>{let j=ml.findIndex(x=>same(x,it));if(j<0){ml.push(it);j=ml.length-1;st.n++}mp[op+"|"+i]=np+"|"+j});return ml};
  const oxs=o.xs||{},oxc=o.xc||{},oad=o.add||{};
  Object.keys(oxs).forEach(pid=>{S.xs[pid]=ul(S.xs[pid],oxs[pid],"xs|"+pid,"xs|"+pid)});
@@ -314,18 +314,18 @@ $("clr").addEventListener("click",()=>{dirty=false;try{localStorage.removeItem(D
  try{localStorage.setItem(SK+"-kopia",JSON.stringify(S))}catch(x){}
 
 [["bt","xt"],["bz","xz"]].forEach(([b,s])=>$(b).addEventListener("click",()=>{const h=!$(s).hidden;$(s).hidden=h;$(b).setAttribute("aria-pressed",!h)}));
-function popPion(k){const cur=$("dpion").value;const list=k==="n"?P.filter(p=>!p.id.includes(".")):P;$("dpion").innerHTML=list.map(p=>`<option value="${esc(p.id)}">${p.id.includes(".")?"\u00a0\u00a0":""}${esc(p.id)}. ${esc(p.name)}</option>`).join("");$("dpion").value=list.some(p=>p.id===cur)?cur:(k==="n"?"1":S.sel);$("dpl").textContent=k==="n"?"Podlega":"Pion"}
-function dfill(){const k0=$("dk").value;popPion(k0);const k=k0,pid=$("dpion").value,p=P.find(x=>x.id===pid);
+function popPion(k,force){const cur=force&&k==="n"?"—":$("dpion").value;const list=k==="n"?P.filter(p=>!p.id.includes(".")):P;$("dpion").innerHTML=(k==="n"?`<option value="—">(niezależny, poziom główny)</option>`:"")+list.map(p=>`<option value="${esc(p.id)}">${p.id.includes(".")?"\u00a0\u00a0":""}${esc(p.id)}. ${esc(p.name)}</option>`).join("");$("dpion").value=(k==="n"?cur==="—"||list.some(p=>p.id===cur):list.some(p=>p.id===cur))?cur:(k==="n"?"—":S.sel);$("dpl").textContent=k==="n"?"Podlega":"Pion"}
+function dfill(force){const k0=$("dk").value;popPion(k0,force);const k=k0,pid=$("dpion").value,p=P.find(x=>x.id===pid)||P[0];
  $("dsl").style.display=k==="p"?"grid":"none";$("dtl").style.display=k==="p"?"grid":"none";$("dnl").style.display=k==="c"||k==="n"?"none":"grid";$("dcl").style.display=k==="c"?"grid":"none";
  $("dpos").innerHTML=posOf(p).map(x=>`<option value="${esc(x.id)}">${x.my!==undefined?esc(x.name):escd(x.id)+" "+esc(x.name)}</option>`).join("")||'<option value="">(brak stanowisk, najpierw dodaj stanowisko)</option>';
  $("dname").placeholder=k==="p"?"Osoba lub firma":k==="s"?"Nazwa stanowiska":k==="n"?"Nazwa pionu (np. Koszty nieprzewidziane)":"Nazwa pozycji (np. kierownik transportu)"}
-$("newbtn").addEventListener("click",()=>{$("dpion").innerHTML=P.map(p=>`<option value="${esc(p.id)}"${p.id===S.sel?" selected":""}>${p.id.includes(".")?"  ":""}${esc(p.id)}. ${esc(p.name)}</option>`).join("");$("dname").value="";$("dnote").value="";$("derr").textContent="";dfill();dlg.showModal()});
-$("dk").addEventListener("change",dfill);$("dpion").addEventListener("change",dfill);
+$("newbtn").addEventListener("click",()=>{$("dpion").innerHTML=P.map(p=>`<option value="${esc(p.id)}"${p.id===S.sel?" selected":""}>${p.id.includes(".")?"  ":""}${esc(p.id)}. ${esc(p.name)}</option>`).join("");$("dname").value="";$("dnote").value="";$("derr").textContent="";dfill(true);dlg.showModal()});
+$("dk").addEventListener("change",()=>dfill(true));$("dpion").addEventListener("change",()=>dfill());
 $("dcancel").addEventListener("click",e=>{e.preventDefault();dlg.close()});
 $("dok").addEventListener("click",e=>{e.preventDefault();const k=$("dk").value,pid=$("dpion").value,n=$("dname").value.trim();
  if(!n){$("derr").textContent="Wpisz nazwę.";$("dname").focus();return}
  if(k==="p"){const sid=$("dpos").value;if(!sid){$("derr").textContent="Ten pion nie ma stanowisk. Najpierw dodaj stanowisko.";return}(S.add[sid]=S.add[sid]||[]).push({name:n,typ:$("dtyp").value,note:$("dnote").value.trim()})}
- else if(k==="n"){const par=pid;let id;if(par==="1"){id=String(Math.max(...P.filter(p=>!p.id.includes(".")).map(p=>parseInt(p.id)))+1)}else{const subs=P.filter(p=>p.id.startsWith(par+".")).map(p=>parseInt(p.id.split(".")[1]));id=par+"."+((subs.length?Math.max(...subs):0)+1)}S.xp.push({id,name:n,parent:par});rebuildP();S.sel=id;save();history.replaceState(null,"","#pion-"+id.replace(/\./g,"-"));dlg.close();all();return}
+ else if(k==="n"){const par=pid;let id;if(par==="1"||par==="—"){id=String(Math.max(...P.filter(p=>!p.id.includes(".")).map(p=>parseInt(p.id)))+1)}else{const subs=P.filter(p=>p.id.startsWith(par+".")).map(p=>parseInt(p.id.split(".")[1]));id=par+"."+((subs.length?Math.max(...subs):0)+1)}S.xp.push({id,name:n,parent:par});rebuildP();S.sel=id;save();history.replaceState(null,"","#pion-"+id.replace(/\./g,"-"));dlg.close();all();return}
  else if(k==="s"){(S.xs[pid]=S.xs[pid]||[]).push({name:n})}
  else{const os=Math.max(1,parseInt($("dos").value)||1),dv=parseInt($("ddni").value);(S.xc[pid]=S.xc[pid]||[]).push({name:n,os,dni:dv>0?dv:undefined})}
  save();S.sel=pid;save();history.replaceState(null,"","#pion-"+pid.replace(/\./g,"-"));dlg.close();all()});
