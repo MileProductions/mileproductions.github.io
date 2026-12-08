@@ -34,6 +34,7 @@ h1,h2,h3{font-family:"Barlow Condensed",Arial Narrow,sans-serif;letter-spacing:-
 .tree{border-right:1px solid var(--line);padding:16px 12px 32px max(4vw,16px)}
 .legend{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut);margin:0 0 12px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+.trow{display:flex;align-items:stretch}.chv,.chv0{flex:0 0 28px;width:28px}.chv{border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:16px;cursor:pointer;padding:0}.chv:hover{background:var(--soft)}.chv:focus-visible{outline:3px solid #6aa8ff;outline-offset:-3px}.chv0{border-bottom:1px solid var(--line)}
 .node{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:9px 8px 9px 0;border-bottom:1px solid var(--line);cursor:pointer;min-height:44px}
 .node:hover{background:var(--soft)}
 .node[aria-current=true]{background:var(--soft)}
@@ -149,7 +150,7 @@ const EMB={meta:{},P:[],X:{}};
 const DK="drzewo-ekip-dane-v1",SK="drzewo-ekip-stan-v1";
 let DATA=null;try{DATA=JSON.parse(localStorage.getItem(DK)||"null")}catch(e){}
 if(!DATA||!Array.isArray(DATA.P)||!DATA.P.length)DATA=EMB.P.length?EMB:null;
-const importFile=async(f,onerr)=>{try{const o=JSON.parse(await f.text());if(o.format!=="drzewo-ekip")throw 0;if(Array.isArray(o.P)&&o.P.length){const st={};["v","rates","stat","com","add","xs","xc","del","lt","lz"].forEach(k=>{if(o[k]!==undefined)st[k]=o[k]});try{localStorage.setItem(DK,JSON.stringify({meta:o.meta||{},P:o.P,X:o.X||{t:[],z:[]}}));localStorage.setItem(SK,JSON.stringify(st))}catch(e){onerr("Plik jest za duży dla pamięci przeglądarki.");return}location.reload();return true}return o}catch(e){onerr("To nie jest plik projektu zapisany z tej strony.")}};
+const importFile=async(f,onerr)=>{try{const o=JSON.parse(await f.text());if(o.format!=="drzewo-ekip")throw 0;if(Array.isArray(o.P)&&o.P.length){const st={};["v","col","rates","stat","com","add","xs","xc","del","lt","lz"].forEach(k=>{if(o[k]!==undefined)st[k]=o[k]});try{localStorage.setItem(DK,JSON.stringify({meta:o.meta||{},P:o.P,X:o.X||{t:[],z:[]}}));localStorage.setItem(SK,JSON.stringify(st))}catch(e){onerr("Plik jest za duży dla pamięci przeglądarki.");return}location.reload();return true}return o}catch(e){onerr("To nie jest plik projektu zapisany z tej strony.")}};
 if(!DATA){["hdr","wrap","ftr","org"].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=true});document.querySelector(".tabs").hidden=true;document.getElementById("start").hidden=false;
  document.getElementById("stl").addEventListener("click",()=>document.getElementById("stf").click());
  document.getElementById("stf").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)importFile(f,m=>{document.getElementById("stm").textContent=m})});
@@ -162,11 +163,11 @@ document.getElementById("zr").innerHTML=(META.zr||[]).map(x=>`<li><a href="${x.u
 if(!(META.zal||[]).length&&!(META.zr||[]).length)document.getElementById("ftr").hidden=true;
 const V=[{k:"o",n:"52 dni",days:52,m:1},{k:"d",n:"64 dni",days:64,m:1},{k:"p",n:"80 dni",days:80,m:1}];
 const ST=["pusty","propozycje","w rozmowach","potwierdzone"];
-let S={lt:{add:[],edit:{},del:{}},lz:{add:[],edit:{},del:{}},del:{},v:"d",rates:{},stat:{},com:{},add:{},xs:{},xc:{},sel:"2.2"};
-const nl=o=>{o=o||{};return{add:Array.isArray(o.add)?o.add:[],edit:o.edit||{},del:o.del||{}}};try{const s=JSON.parse(localStorage.getItem(SK)||"null");if(s)S=Object.assign(S,s);S.lt=nl(S.lt);S.lz=nl(S.lz);S.com=S.com||{};S.add=S.add||{};S.xs=S.xs||{};S.xc=S.xc||{};S.del=S.del||{}}catch(e){}
+let S={col:{},lt:{add:[],edit:{},del:{}},lz:{add:[],edit:{},del:{}},del:{},v:"d",rates:{},stat:{},com:{},add:{},xs:{},xc:{},sel:"2.2"};
+const nl=o=>{o=o||{};return{add:Array.isArray(o.add)?o.add:[],edit:o.edit||{},del:o.del||{}}};try{const s=JSON.parse(localStorage.getItem(SK)||"null");if(s)S=Object.assign(S,s);S.lt=nl(S.lt);S.lz=nl(S.lz);S.com=S.com||{};S.add=S.add||{};S.xs=S.xs||{};S.xc=S.xc||{};S.del=S.del||{};S.col=S.col||{}}catch(e){}
 const hid=m=>m?m[1].replace(/-/g,"."):null;const h=hid(location.hash.match(/^#pion-([0-9-]+)$/));if(h&&P.some(p=>p.id===h))S.sel=h;
 let dirty=false;window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});const save=()=>{dirty=true;try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
-const TOPS=new Set(["12", "2", "4", "7"]);const PID=new Set(P.flatMap(p=>p.pos.map(x=>x.id)));const dd=s=>s.startsWith("https://")?s:s.replace(/(?<![\w.-])(\d+(?:\.\d+)?-\d+)(?![\w-])/g,(m,a)=>{if(!PID.has(a))return m;const i=a.lastIndexOf("-"),b=a.slice(0,i);return TOPS.has(b)?b+".0."+a.slice(i+1):b+"."+a.slice(i+1)});const dk=(p,x)=>p.id+"|"+x.pos+"|"+String(x.txt).slice(0,60);const gone=(p,x)=>!!S.del[dk(p,x)];const PV=p=>p.props.filter(x=>!gone(p,x));const nAdd=p=>posOf(p).reduce((s,x)=>s+(S.add[x.id]||[]).length,0);const nPr=p=>PV(p).length+nAdd(p);const nPos=x=>(P.flatMap(PV).filter(r=>r.pos===x.id).length)+(S.add[x.id]||[]).length;const esc0=s=>String(s??"");const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const escd=s=>dd(esc(s));
+const pkG=p=>p.parent==="—"?null:p.parent.split("-")[0];const TOPS=new Set(["12", "2", "4", "7"]);const PID=new Set(P.flatMap(p=>p.pos.map(x=>x.id)));const dd=s=>s.startsWith("https://")?s:s.replace(/(?<![\w.-])(\d+(?:\.\d+)?-\d+)(?![\w-])/g,(m,a)=>{if(!PID.has(a))return m;const i=a.lastIndexOf("-"),b=a.slice(0,i);return TOPS.has(b)?b+".0."+a.slice(i+1):b+"."+a.slice(i+1)});const dk=(p,x)=>p.id+"|"+x.pos+"|"+String(x.txt).slice(0,60);const gone=(p,x)=>!!S.del[dk(p,x)];const PV=p=>p.props.filter(x=>!gone(p,x));const nAdd=p=>posOf(p).reduce((s,x)=>s+(S.add[x.id]||[]).length,0);const nPr=p=>PV(p).length+nAdd(p);const nPos=x=>(P.flatMap(PV).filter(r=>r.pos===x.id).length)+(S.add[x.id]||[]).length;const esc0=s=>String(s??"");const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const escd=s=>dd(esc(s));
 const zl=n=>Math.round(n).toLocaleString("pl-PL")+" zł";
 const vv=()=>V.find(x=>x.k===S.v);
 const line=(c,v)=>{const r=+S.rates[c.id];if(!r)return null;return c.os*(c.dni??v.days)*r*v.m};
@@ -190,8 +191,10 @@ function tree(){
   const sub=p.test?`${posOf(p).length} stanowisk, ${nPr(p)} propozycji`:(os?"zawiera stanowisko obsadzane osobno":`${posOf(p).length} stanowisk, sama struktura`);
   return `<button class="node ${cls}" data-id="${p.id}" aria-current="${p.id===S.sel}"><span class="strip"></span><span class="nm">${esc(p.id)}. ${esc(p.name)}<small>${sub}</small></span><span class="cost">${c.all?(c.n?zl(c.t):"stawki: 0 z "+c.all):""}</span></button>`};
  const pk=p=>p.parent==="—"?null:p.parent.split("-")[0];
- const rec=(id,d)=>{const p=P.find(x=>x.id===id);const ch=P.filter(x=>x.id!==id&&pk(x)===id).sort((a,b)=>a.id-b.id);return `<div style="padding-left:${Math.min(d,3)*14}px">${row(p)}</div>`+ch.map(x=>rec(x.id,d+1)).join("")};
- document.getElementById("treebox").innerHTML=rec("1",0);
+ const rec=(id,d)=>{const p=P.find(x=>x.id===id);const ch=P.filter(x=>x.id!==id&&pk(x)===id).sort((a,b)=>parseFloat(a.id)-parseFloat(b.id));const col=!!S.col[id];
+  const chv=ch.length?`<button class="chv" data-tog="${esc(id)}" aria-expanded="${!col}" aria-label="${col?"Rozwiń":"Zwiń"} podpozycje ${esc(p.name)}">${col?"▸":"▾"}</button>`:`<span class="chv0"></span>`;
+  return `<div class="trow" style="padding-left:${Math.min(d,3)*14}px">${chv}<div style="flex:1;min-width:0">${row(p)}</div></div>`+(col?"":ch.map(x=>rec(x.id,d+1)).join(""))};
+ document.getElementById("treebox").innerHTML=`<div style="margin:0 0 8px"><button class="btn sm" data-togall="1">${P.some(p=>p.id!=="1"&&P.some(q=>q.id!==p.id&&pkG(q)===p.id)&&!S.col[p.id])?"Zwiń wszystkie":"Rozwiń wszystkie"}</button></div>`+rec("1",0);
 }
 function panel(){
  const p=P.find(x=>x.id===S.sel),v=vv(),c=pcost(p,v);
@@ -242,7 +245,7 @@ function propList(p,os){
   return `<div class="ps"><h4>${ps.my!==undefined?"":escd(ps.id)+" "}${escd(ps.name)}${ps.my!==undefined?` <span class="w">(dodane przez Ciebie)</span> <button class="btn sm" data-delx="xs|${esc(p.id)}|${ps.my}" aria-label="Usuń stanowisko">Usuń</button>`:""} <small>${base.length+mine.length} propozycji</small></h4>${ps.osobno?'<p class="w">Stanowisko obsadzane osobno, własne propozycje możesz dopisać poniżej.</p>':""}${rows?`<ul class="pl">${rows}</ul>`:'<p class="w">Brak propozycji.</p>'}<details class="ad"><summary>+ Dodaj propozycję</summary><div class="af" data-pos="${esc(ps.id)}"><input data-f="name" placeholder="Osoba lub firma" aria-label="Osoba lub firma"><select data-f="typ" aria-label="Typ"><option>osoba</option><option>firma</option></select><input data-f="note" placeholder="Uwagi, kontakt, źródło (opcjonalnie)" aria-label="Uwagi"><button class="btn sm" data-addp="${esc(ps.id)}">Dodaj</button></div></details></div>`}).join("")+(posOf(p).length?"":`<p class="w">Brak stanowisk w tym pionie.</p>`)+(Object.keys(S.del).some(k=>k.startsWith(p.id+"|"))?`<p><button class="btn sm" data-restore="${esc(p.id)}">Przywróć usunięte propozycje (${Object.keys(S.del).filter(k=>k.startsWith(p.id+"|")).length})</button></p>`:"")+`<details class="ad"><summary>+ Dodaj stanowisko</summary><div class="af" data-pid="${esc(p.id)}"><input data-f="sname" placeholder="Nazwa stanowiska" aria-label="Nazwa stanowiska"><button class="btn sm" data-adds="${esc(p.id)}">Dodaj</button></div></details>`;
 }
 function all(){top();tree();panel();renderLists();if(!document.getElementById('org').hidden)org()}
-document.getElementById("treebox").addEventListener("click",e=>{const b=e.target.closest(".node");if(!b)return;S.sel=b.dataset.id;save();history.replaceState(null,"","#pion-"+S.sel.replace(/\./g,"-"));tree();panel();if(innerWidth<=820)document.getElementById("panel").scrollIntoView({behavior:"smooth"})});
+document.getElementById("treebox").addEventListener("click",e=>{const tg=e.target.closest("[data-tog]");if(tg){const id=tg.dataset.tog;if(S.col[id])delete S.col[id];else S.col[id]=1;save();tree();return}const ta=e.target.closest("[data-togall]");if(ta){const parents=P.filter(p=>p.id!=="1"&&P.some(q=>q.id!==p.id&&pkG(q)===p.id));const anyOpen=parents.some(p=>!S.col[p.id]);S.col={};if(anyOpen)parents.forEach(p=>S.col[p.id]=1);save();tree();return}const b=e.target.closest(".node");if(!b)return;S.sel=b.dataset.id;save();history.replaceState(null,"","#pion-"+S.sel.replace(/\./g,"-"));tree();panel();if(innerWidth<=820)document.getElementById("panel").scrollIntoView({behavior:"smooth"})});
 seg.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.v=b.dataset.v;save();all()});
 const pn=document.getElementById("panel");
 pn.addEventListener("change",e=>{const s=e.target.closest("select[data-s]");if(s){S.stat[s.dataset.s]=s.value;save();top()}});
@@ -296,13 +299,13 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-ladd]");if
  const c=e.target.closest("[data-ldel]");if(c){const[k,id]=c.dataset.ldel.split(/\|(.+)/);const st=LD[k].st();if(id[0]==="a"){const i=+id.slice(2);st.add.splice(i,1);Object.keys(st.edit).filter(x=>x[0]==="a").forEach(x=>delete st.edit[x])}else st.del[id]=1;save();renderLists();return}
  const r=e.target.closest("[data-lrest]");if(r){LD[r.dataset.lrest].st().del={};save();renderLists()}});
 
-const FK=["rates","stat","com","add","xs","xc","del","lt","lz","v"];
+const FK=["col","rates","stat","com","add","xs","xc","del","lt","lz","v"];
 $("sv").addEventListener("click",async()=>{const o={format:"drzewo-ekip",wersja:2,zapisano:new Date().toISOString(),meta:META,P,X};FK.forEach(k=>o[k]=S[k]);const txt=JSON.stringify(o,null,1);const name="Drzewo_ekip_"+new Date().toISOString().slice(0,10)+".json";
  try{if(dl){await dl.save({filename:name,data:txt});dirty=false;msg("Zapisano plik "+name+". Prześlij go dalej, odbiorca użyje „Wczytaj plik”.")}else throw 0}catch(e){try{await navigator.clipboard.writeText(txt);dirty=false;msg("Pobieranie niedostępne. Skopiowałem zawartość do schowka: wklej do pliku .json.")}catch(e2){msg("Nie udało się zapisać pliku w tym widoku.")}}});
 $("ld").addEventListener("click",()=>$("lf").click());
 $("lf").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const r=await importFile(f,m=>msg(m));if(r===true||!r)return;const o=r;
  try{localStorage.setItem(SK+"-kopia",JSON.stringify(S))}catch(x){}
- FK.forEach(k=>{if(o[k]!==undefined)S[k]=o[k]});S.com=S.com||{};S.add=S.add||{};S.xs=S.xs||{};S.xc=S.xc||{};S.del=S.del||{};S.lt=nl(S.lt);S.lz=nl(S.lz);dirty=false;save();dirty=false;all();msg("Wczytano zmiany z pliku "+f.name+". Dotychczasowe zmiany w tej przeglądarce zostały zastąpione.")});
+ FK.forEach(k=>{if(o[k]!==undefined)S[k]=o[k]});S.com=S.com||{};S.add=S.add||{};S.xs=S.xs||{};S.xc=S.xc||{};S.del=S.del||{};S.lt=nl(S.lt);S.lz=nl(S.lz);S.col=S.col||{};dirty=false;save();dirty=false;all();msg("Wczytano zmiany z pliku "+f.name+". Dotychczasowe zmiany w tej przeglądarce zostały zastąpione.")});
 $("clr").addEventListener("click",()=>{dirty=false;try{localStorage.removeItem(DK);localStorage.removeItem(SK)}catch(x){}location.reload()});
  try{localStorage.setItem(SK+"-kopia",JSON.stringify(S))}catch(x){}
 
