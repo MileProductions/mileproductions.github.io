@@ -6,7 +6,7 @@
 /* VOICE work: roboczy model produkcyjny dla CEO i producenta
    IDEA arkusz obsady ekipy (crew list) z paskami jak na stripboardzie
    PICTURE drzewo pionów po lewej, każdy pion pasek z kolorem statusu i kosztem
-   COLOUR biel, czerń, zieleń planu (wypełnione), pomarańcz (obsadzane osobno), żółte pola do wpisania
+   COLOUR biel, czerń, zieleń planu (wypełnione), żółte pola do wpisania
    TYPE Barlow Condensed + Inter
    LAYOUT laptop: pasek sumy u góry, drzewo 360px + panel pionu; telefon: suma, drzewo zwinięte, panel */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#14161a,#eceef1);--mut:light-dark(#5d636c,#a3a9b2);--line:light-dark(#e3e5e8,#2a2e34);--soft:light-dark(#f4f5f7,#1b1e22);--g:light-dark(#127a4a,#3ecf8b);--gs:light-dark(#e3f4ea,#173226);--o:light-dark(#c4561a,#f39256);--os:light-dark(#fbe9dd,#3a2517);--y:light-dark(#fff3b0,#4a4214);--top:light-dark(#14161a,#0b0c0e)}
@@ -137,7 +137,7 @@ dialog{border:1px solid var(--line);border-radius:10px;padding:18px;background:v
 </form></dialog>
 <main class="wrap" id="wrap">
  <nav class="tree" aria-label="Piony">
-  <div class="legend"><span><i style="background:var(--g)"></i>uzupełnione szczegółowo</span><span><i style="background:var(--o)"></i>obsadzane osobno</span><span><i style="background:var(--line)"></i>sama struktura</span></div>
+  <div class="legend"><span><i style="background:var(--g)"></i>uzupełnione szczegółowo</span><span><i style="background:var(--line)"></i>sama struktura</span></div>
   <button class="btn" id="newbtn" style="width:100%;margin:0 0 10px;min-height:44px;font-weight:600">+ Nowa pozycja</button>
   <div id="treebox"></div>
  </nav>
@@ -155,7 +155,7 @@ if(!DATA){["hdr","wrap","ftr","org"].forEach(i=>{const e=document.getElementById
  document.getElementById("stl").addEventListener("click",()=>document.getElementById("stf").click());
  document.getElementById("stf").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)importFile(f,m=>{document.getElementById("stm").textContent=m})});
 }else{
-const norm=p=>{["pos","props","calc","ryc"].forEach(k=>{if(!Array.isArray(p[k]))p[k]=[]});["id","name","parent","cel","ek","wej","zal","sc","uw"].forEach(k=>{if(p[k]==null)p[k]=""});p.pos.forEach(x=>{["id","name","ek","wej","cel","uw","parent"].forEach(k=>{if(x[k]==null)x[k]=""})});p.props.forEach(x=>{["pos","stan","typ","txt","gdzie","src","uw"].forEach(k=>{if(x[k]==null)x[k]=""})});p.calc.forEach(x=>{if(x.os==null)x.os=1;if(x.unc==null)x.unc=""});p.ryc.forEach(x=>{if(x.unc==null)x.unc="";if(x.note==null)x.note=""});return p};
+const norm=p=>{["pos","props","calc","ryc"].forEach(k=>{if(!Array.isArray(p[k]))p[k]=[]});["id","name","parent","cel","ek","wej","zal","sc","uw"].forEach(k=>{if(p[k]==null)p[k]=""});p.pos.forEach(x=>{["id","name","ek","wej","cel","uw","parent"].forEach(k=>{if(x[k]==null)x[k]=""})});p.pos.forEach(x=>{x.osobno=false;x.uw=String(x.uw).replace(/Obsadzane osobno\.?\s*/gi,"").replace(/Bez kandydatów w tym arkuszu\.?\s*/,"").replace(/Bez nazwisk\.?\s*/,"").trim()});p.props.forEach(x=>{["pos","stan","typ","txt","gdzie","src","uw"].forEach(k=>{if(x[k]==null)x[k]=""})});p.calc.forEach(x=>{if(x.os==null)x.os=1;if(x.unc==null)x.unc=""});p.ryc.forEach(x=>{if(x.unc==null)x.unc="";if(x.note==null)x.note=""});return p};
 const META=DATA.meta||{};const P=DATA.P.map(norm);P.sort((a,b)=>parseFloat(a.id)-parseFloat(b.id));const X=Object.assign({t:[],z:[]},DATA.X||{});
 document.title=META.tytul||"Drzewo ekip realizacyjnych";document.getElementById("h1").textContent=META.tytul||"Drzewo ekip realizacyjnych";document.getElementById("ndat").textContent=META.nda||"";
 document.getElementById("zal").innerHTML=(META.zal||[]).map(x=>`<p style="margin:0 0 8px">${x}</p>`).join("");
@@ -188,7 +188,7 @@ function tree(){
  const v=vv();
  const row=p=>{const c=pcost(p,v);const os=p.pos.some(x=>x.osobno)&&!p.test;
   const cls=p.test?"t":(os?"os":"");
-  const sub=p.test?`${posOf(p).length} stanowisk, ${nPr(p)} propozycji`:(os?"zawiera stanowisko obsadzane osobno":`${posOf(p).length} stanowisk, sama struktura`);
+  const sub=p.test?`${posOf(p).length} stanowisk, ${nPr(p)} propozycji`:`${posOf(p).length} stanowisk, sama struktura`;
   return `<button class="node ${cls}" data-id="${p.id}" aria-current="${p.id===S.sel}"><span class="strip"></span><span class="nm">${esc(p.id)}. ${esc(p.name)}<small>${sub}</small></span><span class="cost">${c.all?(c.n?zl(c.t):"stawki: 0 z "+c.all):""}</span></button>`};
  const pk=p=>p.parent==="—"?null:p.parent.split("-")[0];
  const rec=(id,d)=>{const p=P.find(x=>x.id===id);const ch=P.filter(x=>x.id!==id&&pk(x)===id).sort((a,b)=>parseFloat(a.id)-parseFloat(b.id));const col=!!S.col[id];
@@ -202,7 +202,6 @@ function panel(){
  const parent=P.find(q=>q.id===p.parent.split("-")[0]&&q.id!==p.id);
  let html=`<h2>${esc(p.id)}. ${esc(p.name)}</h2>`;
  html+=p.test?`<span class="tag g">Uzupełnione</span>`:`<span class="tag n">Sama struktura, do uzupełnienia</span>`;
- if(os.length)html+=`<span class="tag o">${os.length===1?"1 stanowisko obsadzane osobno":os.length+" stanowiska obsadzane osobno"}</span>`;
  html+=`<span class="tag n">Podlega: ${parent?esc(parent.name):"producent"}</span>`;
  if(p.cel)html+=`<p class="cel">${esc(p.cel)}</p>`;
  if(p.test)html+=`<div class="facts"><div><span>Ekipa min / standard</span>${esc(p.ek)}</div><div><span>Wejście</span>${esc(p.wej)}</div><div><span>Zależności</span>${esc(p.zal)}</div><div><span>Sceny z wyciągu</span>${esc(p.sc)}</div></div>`;
@@ -228,7 +227,7 @@ function org(){
   const np=nPr(p);return `<button class="card ${cls}" data-go="${p.id}"><b>${esc(p.id)}. ${esc(p.name)}</b><small>${posOf(p).length} stanowisk${np?`, ${np} propozycji`:""}${c.n?`, ${zl(c.t)}`:""}</small></button>`};
  const rec=p=>{const ch=P.filter(x=>x.id!==p.id&&pk(x)===p.id);return card(p)+(ch.length?`<div class="kids">${ch.map(rec).join("")}</div>`:"")};
  const root=P.find(x=>x.id==="1");const top=P.filter(x=>x.id!=="1"&&pk(x)==="1");
- document.getElementById("org").innerHTML=`<div class="leg"><span><i style="display:inline-block;width:10px;height:10px;background:var(--g);border-radius:2px;margin-right:6px"></i>ma propozycje osób lub firm</span><span><i style="display:inline-block;width:10px;height:10px;background:var(--o);border-radius:2px;margin-right:6px"></i>zawiera stanowisko obsadzane osobno</span><span><i style="display:inline-block;width:10px;height:10px;background:var(--line);border-radius:2px;margin-right:6px"></i>brak propozycji</span></div><p class="hint">Kliknij kartę, aby zobaczyć stanowiska, propozycje i koszt. Piony podrzędne są wcięte pod pionem, któremu podlegają.</p><div class="root">${card(root,true)}</div><div class="cols">${top.map(p=>`<div class="col">${rec(p)}</div>`).join("")}</div>`;
+ document.getElementById("org").innerHTML=`<div class="leg"><span><i style="display:inline-block;width:10px;height:10px;background:var(--g);border-radius:2px;margin-right:6px"></i>ma propozycje osób lub firm</span><span><i style="display:inline-block;width:10px;height:10px;background:var(--line);border-radius:2px;margin-right:6px"></i>brak propozycji</span></div><p class="hint">Kliknij kartę, aby zobaczyć stanowiska, propozycje i koszt. Piony podrzędne są wcięte pod pionem, któremu podlegają.</p><div class="root">${card(root,true)}</div><div class="cols">${top.map(p=>`<div class="col">${rec(p)}</div>`).join("")}</div>`;
 }
 function view(m){const o=m==="s";document.getElementById("org").hidden=!o;document.getElementById("wrap").hidden=o;document.getElementById("tl").setAttribute("aria-pressed",!o);document.getElementById("ts").setAttribute("aria-pressed",o);if(o)org()}
 document.getElementById("tl").addEventListener("click",()=>view("l"));
@@ -327,7 +326,7 @@ window.addEventListener("hashchange",()=>{const m=hid(location.hash.match(/^#pio
 function csv(){
  const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';const n=x=>x==null?"":String(Math.round(x));
  const rows=[["Pion","Typ","ID","Nazwa","Ekipa","Wejście","Status","Propozycja / uwagi","Źródło","Osób","Dni (64)","Stawka/kwota","Koszt 52 dni","Koszt 64 dni","Koszt 80 dni","Komentarz"]];
- P.forEach(p=>{p.pos.forEach(x=>rows.push([p.name,"stanowisko",dd(x.id),x.name,x.ek,x.wej,x.osobno?"obsadzane osobno":stat(x.id),[x.cel,x.uw].filter(Boolean).join(" "),"","","","","","",""]));
+ P.forEach(p=>{p.pos.forEach(x=>rows.push([p.name,"stanowisko",dd(x.id),x.name,x.ek,x.wej,stat(x.id),[x.cel,x.uw].filter(Boolean).join(" "),"","","","","","",""]));
   p.props.forEach((x,i)=>gone(p,x)||rows.push([p.name,"propozycja (niepotwierdzona)",dd(x.pos),x.stan,"","","propozycje",x.txt+(x.gdzie?" | "+x.gdzie:""),x.src,"","","","","","","Komentarz: "+(S.com[p.id+"|"+i]||"")]));
   p.pos.forEach(ps=>(S.add[ps.id]||[]).forEach((x,i)=>rows.push([p.name,"propozycja dodana",dd(ps.id),ps.name,"","","propozycje",x.name+" ("+x.typ+") "+x.note,"","","","","","","","Komentarz: "+(S.com["add|"+ps.id+"|"+i]||"")])));
   calcOf(p).forEach(x=>rows.push([p.name,"koszt",dd(x.id),x.name,"","","","","",x.os,x.dni??64,S.rates[x.id]??"",...V.map(v=>n(line(x,v)))]));
