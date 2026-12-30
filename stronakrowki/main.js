@@ -153,6 +153,17 @@
     t._h = setTimeout(function () { t.classList.remove("show"); }, 2600);
   };
 
+  // ---------- Kliknięcia w telefon i e-mail (Google Tag Manager) ----------
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest('a[href^="tel:"], a[href^="mailto:"]');
+    if (!a) return;
+    var tel = a.getAttribute("href").indexOf("tel:") === 0;
+    (window.dataLayer = window.dataLayer || []).push({
+      event: tel ? "click_phone" : "click_email",
+      contact: a.getAttribute("href").replace(/^(tel|mailto):/, "").split("?")[0]
+    });
+  });
+
   // Formularze demonstracyjne
   document.querySelectorAll("form[data-demo]").forEach(function (f) {
     f.addEventListener("submit", function (e) { e.preventDefault(); window.krowkiToast(f.dataset.demo); f.reset(); });
@@ -240,6 +251,10 @@
     var m = e.target.closest("[data-modal]");
     if (m) { e.preventDefault(); openModal(m); }
   });
+  // Wejście z innej strony od razu na dokument, np. /stronakrowki/#polityka-cookies
+  var doc = /^#[a-z-]+$/.test(location.hash) && document.querySelector('[data-modal="legal"][href="' + location.hash + '"]');
+  if (doc) openModal(doc);
+
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
       if (lb) { closeOverlay(lb); lb = null; } else if (md) { closeOverlay(md); md = null; }

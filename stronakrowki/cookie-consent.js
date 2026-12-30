@@ -51,7 +51,8 @@
   }
 
   var CSS =
-    ".kc-banner{position:fixed;z-index:2147483000;left:1rem;right:1rem;bottom:1rem;max-width:560px;margin:0 auto;" +
+    ".kc-back{position:fixed;inset:0;z-index:2147483000;display:flex;padding:1rem;overflow:auto;background:rgba(22,6,2,.45)}" +
+    ".kc-banner{box-sizing:border-box;width:100%;max-width:560px;margin:auto;" +
     "background:#fbf9f4;color:#160602;border:1px solid #e0d5c2;border-radius:18px;box-shadow:0 18px 40px -18px rgba(22,6,2,.45);" +
     "padding:1.25rem 1.25rem 1rem;font:15px/1.5 Inter,system-ui,-apple-system,'Segoe UI',sans-serif}" +
     ".kc-banner h2{margin:0 0 .4rem;font:600 1.35rem/1.2 'Cormorant Garamond',Georgia,serif}" +
@@ -60,6 +61,7 @@
     ".kc-row{display:flex;flex-wrap:wrap;gap:.5rem}" +
     ".kc-btn{flex:1 1 auto;cursor:pointer;border-radius:999px;padding:.6rem 1.1rem;font-family:inherit;font-weight:600;font-size:14px;line-height:1.2;" +
     "border:1.5px solid #671e08;background:transparent;color:#671e08}" +
+    ".kc-banner:focus{outline:none}" +
     ".kc-btn:focus-visible{outline:3px solid #d9a57c;outline-offset:2px}" +
     ".kc-btn.kc-primary{background:#671e08;color:#fff}" +
     ".kc-opts{margin:0 0 .9rem;padding:0;list-style:none;border-top:1px solid #e0d5c2}" +
@@ -67,13 +69,15 @@
     ".kc-opts label{display:flex;gap:.6rem;align-items:flex-start;cursor:pointer}" +
     ".kc-opts input{margin-top:.25rem;accent-color:#671e08;width:1.05rem;height:1.05rem}" +
     ".kc-opts small{display:block;color:#6b5248;font-size:13px}" +
-    "@media (max-width:480px){.kc-banner{left:.5rem;right:.5rem;bottom:.5rem}.kc-btn{flex-basis:100%}}";
+    "@media (max-width:480px){.kc-btn{flex-basis:100%}}";
 
-  var el = null;
+  var el = null, back = null, lastFocus = null;
 
   function close() {
-    if (el && el.parentNode) el.parentNode.removeChild(el);
-    el = null;
+    if (back && back.parentNode) back.parentNode.removeChild(back);
+    el = back = null;
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+    lastFocus = null;
   }
 
   function open(showSettings) {
@@ -89,13 +93,14 @@
     el = document.createElement("div");
     el.className = "kc-banner";
     el.setAttribute("role", "dialog");
-    el.setAttribute("aria-live", "polite");
+    el.setAttribute("aria-modal", "true");
+    el.tabIndex = -1;
     el.setAttribute("aria-labelledby", "kc-title");
     el.innerHTML =
       '<h2 id="kc-title">Pliki cookies</h2>' +
       "<p>Używamy plików cookies niezbędnych do działania strony. Za Twoją zgodą użyjemy też cookies analitycznych (Google Analytics), " +
       "żeby sprawdzać, jak korzystasz ze strony, oraz marketingowych, żeby dopasować reklamy. Zgodę możesz w każdej chwili zmienić. " +
-      '<a href="' + POLICY_URL + '" data-modal="legal" data-title="Polityka cookies">Polityka cookies</a></p>' +
+      '<a href="' + POLICY_URL + '" target="_blank" rel="noopener">Polityka cookies</a></p>' +
       '<ul class="kc-opts" hidden>' +
       '<li><label><input type="checkbox" checked disabled><span>Niezbędne<small>Potrzebne do działania strony i zapamiętania tego wyboru. Zawsze włączone.</small></span></label></li>' +
       '<li><label><input type="checkbox" data-kc="analytics"' + (cur.analytics ? " checked" : "") + '><span>Analityczne<small>Anonimowe statystyki odwiedzin (Google Analytics).</small></span></label></li>' +
@@ -125,7 +130,21 @@
         save(el.querySelector('[data-kc="analytics"]').checked, el.querySelector('[data-kc="marketing"]').checked);
       }
     });
-    document.body.appendChild(el);
+    // Tabulator zostaje w oknie, a Escape zamyka je tylko wtedy, gdy wybór jest już zapisany
+    el.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && read()) { close(); return; }
+      if (e.key !== "Tab") return;
+      var f = Array.prototype.filter.call(el.querySelectorAll("a[href],button,input:not([disabled])"), function (x) { return x.offsetParent; });
+      var first = f[0], last = f[f.length - 1], a = document.activeElement;
+      if (e.shiftKey && (a === first || a === el)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+    });
+    lastFocus = document.activeElement;
+    back = document.createElement("div");
+    back.className = "kc-back";
+    back.appendChild(el);
+    document.body.appendChild(back);
+    el.focus({ preventScroll: true });
   }
 
   window.krowkiCookies = { open: function () { open(true); }, get: read };

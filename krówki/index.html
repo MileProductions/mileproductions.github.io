@@ -51,6 +51,22 @@
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PHKXZVDN"
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
+    <!-- Menu strony nad konfiguratorem; w ramce (projektuj.html) menu ma strona nadrzędna -->
+    <style>
+      .site-bar { display: flex; gap: 6px 20px; align-items: center; overflow-x: auto; white-space: nowrap; padding: 4px 16px; background: #160602; font: 500 14px/1.3 Inter, system-ui, sans-serif; }
+      .site-bar a { color: #f4f0e7; text-decoration: none; padding: 9px 0; }
+      .site-bar a:hover { text-decoration: underline; }
+      .site-bar a:last-child { margin-left: auto; color: #d9a57c; }
+    </style>
+    <nav class="site-bar" id="site-bar" aria-label="Menu strony">
+      <a href="/stronakrowki/"><b>Krowki.pl</b></a>
+      <a href="/stronakrowki/dla-firm.html">Dla firm</a>
+      <a href="/stronakrowki/okazje.html">Na okazje</a>
+      <a href="/stronakrowki/wycieczki.html">Wycieczki</a>
+      <a href="/stronakrowki/sklep.html">Sklep</a>
+      <a href="#ustawienia-cookies" data-cookie-settings>Ustawienia cookies</a>
+    </nav>
+    <script>if (window.self !== window.top) document.getElementById('site-bar').remove();</script>
     <div id="root"></div>
   </body>
 </html>
