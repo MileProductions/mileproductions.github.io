@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const S = window.Silnik;
-  const WERSJA = "web 1.3";
+  const WERSJA = "web 1.4";
   const API = "https://generativelanguage.googleapis.com/v1beta";
   const LICZBA_WATKOW = 4;
   const MAKS_PROB = 4;
@@ -326,6 +326,12 @@
   let orient = null;   // stan dla bieżącej serii
   let wyczerpane = new Set();   // modele, które w tej serii wyczerpały limit dzienny
   let przerwijLimit = null;     // zatrzymanie serii, gdy limit wyczerpie główny model
+  let brakSrodkow = false;
+  function zatrzymajBrakSrodkow() {
+    if (!brakSrodkow) log("⛔ Brak środków na koncie Google AI. Doładuj je na https://aistudio.google.com/projects i uruchom odczyt ponownie. Gotowe strony zostaną zapisane.");
+    brakSrodkow = true;
+    if (przerwijLimit) przerwijLimit();
+  }
   function oznaczNiedostepny(model, e) {
     if (wyczerpane.has(model)) return;
     wyczerpane.add(model);
@@ -371,6 +377,7 @@
       return kat;
     } catch (e) {
       if (e.kod === "przerwano") throw e;
+      if (S.brakSrodkow(e.kod, e.message)) { zatrzymajBrakSrodkow(); throw bladApi("przerwano", "Przerwano"); }
       const zapas = uklad === "pionowy" && orient.historia.length ? orient.historia[orient.historia.length - 1] : 0;
       log(`⚠️ ${nazwa}: nie udało się sprawdzić orientacji (${S.opisBledu(e.kod, e.message)}) – przyjęto: ${OPIS_OBROTU[zapas]}.`);
       return zapas;
@@ -380,7 +387,7 @@
   // ---------------- przetwarzanie ----------------
   async function odczytaj(zrodlo, kat, model, czysty, maksBok, sygnal, zuzycie) {
     const b64 = await jpegBase64(zrodlo, maksBok, kat);
-    const odp = await zPonowieniem(() => generuj(model, S.zapytanieStrony(b64, czysty), sygnal), sygnal);
+    const odp = await zPonowieniem(() => generuj(model, S.zapytanieStrony(b64, czysty, model), sygnal), sygnal);
     if (odp.usageMetadata) zuzycie.push(odp.usageMetadata);
     const tekst = S.tekstOdpowiedzi(odp);
     if (!tekst) return [null, S.powodBrakuTekstu(odp)];
@@ -403,6 +410,7 @@
       try { [strona, stat] = await odczytaj(zrodlo, kat, p.model, p.czysty, MAKS_BOK, sygnal, zuzycie); }
       catch (e) {
         if (e.kod === "przerwano") return { status: "Przerwano", zuzycie };
+        if (S.brakSrodkow(e.kod, e.message)) { zatrzymajBrakSrodkow(); return { status: "Przerwano", zuzycie }; }
         if (S.modelNiedostepny(e.kod, e.message)) {
           const pierwszy = !wyczerpane.has(p.model);
           oznaczNiedostepny(p.model, e);
@@ -424,6 +432,7 @@
             break;
           } catch (e) {
             if (e.kod === "przerwano") return strona ? { strona, status: "OK", zuzycie } : { status: "Przerwano", zuzycie };
+            if (S.brakSrodkow(e.kod, e.message)) { zatrzymajBrakSrodkow(); return strona ? { strona, status: "OK", zuzycie } : { status: "Przerwano", zuzycie }; }
             if (S.modelNiedostepny(e.kod, e.message)) { oznaczNiedostepny(mPro, e); continue; }
             log(`⚠️ ${s.nazwa}: ponowny odczyt Pro nieudany (${S.opisBledu(e.kod, e.message)}) – zostaje pierwszy wynik.`);
             break;
@@ -487,7 +496,7 @@
     orient = { tryb: p.orientacja, model: p.modelOrientacji, historia: [], licznikBok: 0, pytania: 0, tokeny: 0, zSerii: 0, obrocone: 0 };
     if (p.orientacja === ORIENT_OSZCZEDNIE || p.orientacja === ORIENT_KAZDA) log(`Orientacja stron: ${p.orientacja.toLowerCase()}; sprawdzanie modelem ${orient.model}.`);
     else if (p.orientacja !== ORIENT_BRAK) log(`Orientacja stron: ${p.orientacja.toLowerCase()}.`);
-    wyczerpane = new Set(); przerwijLimit = () => kontroler.abort();
+    wyczerpane = new Set(); brakSrodkow = false; przerwijLimit = () => kontroler.abort();
     if (p.modelePro.length) log(`Trudne strony zostaną ponownie odczytane modelem ${p.modelePro[0]}` + (p.modelePro.length > 1 ? ` (zapas przy wyczerpanym limicie: ${p.modelePro.slice(1).join(", ")}).` : "."));
     else if (p.autoPro) log(`ℹ️ Ponowny odczyt trudnych stron pominięty: główny model (${p.model}) jest już modelem Pro albo nie ma innego modelu Pro do wyboru.`);
     await zablokujEkran();

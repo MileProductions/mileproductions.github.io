@@ -12,11 +12,11 @@
  "UWAGI_CZYSTE": "Pole „uwagi” zostaw puste.",
  "POLECENIE": "Wykonaj transkrypcję tej strony zgodnie z instrukcją.",
  "MODELE_ZAPASOWE": [
-  "gemini-2.5-flash",
-  "gemini-2.5-pro",
+  "gemini-helium",
   "gemini-3.8-flash",
   "gemini-3.6-flash",
-  "gemini-3.1-pro-preview"
+  "gemini-4-neon",
+  "gemini-4-carbon"
  ],
  "MODELE_POMIJANE": [
   "embedding",
@@ -38,14 +38,15 @@
   "antigravity",
   "deep-research"
  ],
- "MODEL_DOMYSLNY": "gemini-2.5-flash",
+ "MODEL_DOMYSLNY": "gemini-3.8-flash",
  "MODELE_PREFEROWANE": [
+  "gemini-helium",
   "gemini-3.8-flash",
-  "gemini-3.6-flash",
-  "gemini-2.5-flash"
+  "gemini-3.6-flash"
  ],
  "PRO_PREFEROWANE": [
-  "gemini-4-argon"
+  "gemini-4-neon",
+  "gemini-4-carbon"
  ],
  "CP1250": {
   "€": "80",
@@ -171,6 +172,20 @@
   "ý": "fd",
   "ţ": "fe",
   "˙": "ff"
+ },
+ "MODELE_WYCOFANE": [
+  "gemini-2.5-flash",
+  "gemini-2.5-pro",
+  "gemini-3.5-flash",
+  "gemini-3.7-flash",
+  "gemini-4-argon"
+ ],
+ "POZIOM_MYSLENIA": {
+  "gemini-helium": "low",
+  "gemini-3.8-flash": "low",
+  "gemini-3.6-flash": "low",
+  "gemini-4-neon": "medium",
+  "gemini-4-carbon": "medium"
  }
 };
 
@@ -241,14 +256,16 @@
   const KATEGORIE = ["HARM_CATEGORY_HARASSMENT", "HARM_CATEGORY_HATE_SPEECH",
                      "HARM_CATEGORY_SEXUALLY_EXPLICIT", "HARM_CATEGORY_DANGEROUS_CONTENT"];
 
-  function zapytanieStrony(jpegBase64, trybCzysty) {
+  function zapytanieStrony(jpegBase64, trybCzysty, model) {
+    const poziom = (STALE.POZIOM_MYSLENIA || {})[model];
     return {
       systemInstruction: { parts: [{ text: instrukcja(trybCzysty) }] },
       contents: [{ role: "user", parts: [
         { inlineData: { mimeType: "image/jpeg", data: jpegBase64 } },
         { text: STALE.POLECENIE },
       ] }],
-      generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMAT_STRONY },
+      generationConfig: Object.assign({ responseMimeType: "application/json", responseSchema: SCHEMAT_STRONY },
+        poziom ? { thinkingConfig: { thinkingLevel: poziom } } : {}),
       safetySettings: KATEGORIE.map((c) => ({ category: c, threshold: "BLOCK_NONE" })),
     };
   }
@@ -387,7 +404,7 @@
       const akcje = m.supportedGenerationMethods || m.supported_actions || [];
       if (!nazwa.includes("gemini")) continue;
       if (akcje.length && !akcje.includes("generateContent")) continue;
-      if (STALE.MODELE_POMIJANE.some((p) => nazwa.includes(p))) continue;
+      if (STALE.MODELE_POMIJANE.some((p) => nazwa.includes(p)) || (STALE.MODELE_WYCOFANE || []).includes(nazwa)) continue;
       wynik.add(nazwa);
     }
     return Array.from(wynik).sort(porownajNaturalnie).reverse();
@@ -395,7 +412,7 @@
 
   const MODEL_PRO_AUTO = "Automatycznie – najnowszy Pro";
 
-  const jestPro = (m) => (m || "").includes("-pro") || (m || "").includes("argon");
+  const jestPro = (m) => ["-pro", "argon", "neon", "carbon"].some((p) => (m || "").includes(p));
 
   function listaModeliPro(dostepne) {
     const pro = dostepne.filter(jestPro);
@@ -702,12 +719,15 @@
     if (kod === "siec") return "Brak połączenia z internetem lub przekroczony czas odpowiedzi";
     if (kod === 401 || kod === 403 || (kod === 400 && (niski.includes("api key") || niski.includes("api_key") || niski.includes("permission"))))
       return "Nieprawidłowy klucz API lub brak uprawnień (sprawdź klucz w Ustawieniach)";
+    if (brakSrodkow(kod, tresc)) return "Brak środków na koncie Google AI – doładuj je na aistudio.google.com/projects";
     if (kod === 404) return "Wybrany model jest niedostępny – wybierz inny z listy";
     if (limitDzienny(kod, tresc)) return "Wyczerpany dzienny limit zapytań tego modelu – wybierz inny model albo spróbuj jutro";
     if (kod === 429) return "Przekroczono limit zapytań – spróbuj ponownie za chwilę";
     if (typeof kod === "number" && kod >= 500) return `Serwer Google chwilowo niedostępny (kod ${kod})`;
     return String(tresc || "Nieznany błąd").slice(0, 300);
   }
+  // Wyczerpane środki przedpłacone – dotyczy całego projektu Google, zmiana modelu nie pomoże.
+  const brakSrodkow = (kod, tresc) => kod === 402 || String(tresc || "").toLowerCase().includes("prepayment credits");
   // Wyczerpany dzienny limit zapytań modelu (ponawianie nie ma sensu).
   function limitDzienny(kod, tresc) { const t = String(tresc || ""); return kod === 429 && (t.includes("PerDay") || t.toLowerCase().includes("per day")); }
   const modelNiedostepny = (kod, tresc) => limitDzienny(kod, tresc) || kod === 404;
@@ -827,7 +847,7 @@
   const API = {
     STALE, TYPY, POLOZENIA, MODEL_PRO_AUTO, SCHEMAT_STRONY,
     instrukcja, zapytanieStrony, normalizujStrone, odczytajOdpowiedz, stronaZTekstu, stronaBledu,
-    statystyka, czyStronaTrudna, filtrujModele, listaModeliPro, wybierzModelPro, modelDlaTrudnych, modeleDlaTrudnych, jestPro, limitDzienny, modelNiedostepny,
+    statystyka, czyStronaTrudna, filtrujModele, listaModeliPro, wybierzModelPro, modelDlaTrudnych, modeleDlaTrudnych, jestPro, limitDzienny, modelNiedostepny, brakSrodkow,
     zlozDokument, sprawdzNumeracje, numerujStrony, odstep, rtfEsc, rtfRedakcyjny, rtfCzytelny,
     tekstCzytelny, plikiWynikowe, opisBledu, czyPonowic, powodBrakuTekstu, tekstOdpowiedzi, porownajNaturalnie,
     mapaAtramentu, silaLinii, ukladTekstu, modelDoOrientacji, zapytanieOrientacji, POLECENIE_ORIENTACJI,
